@@ -94,12 +94,24 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Other apps' sites; see the import in the Caddyfile.
+      - /opt/caddy-sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
+    # `edge` is how Caddy reaches other apps on this server. Only Caddy joins
+    # it: the app and its database stay on the default network.
+    networks:
+      - default
+      - edge
     depends_on:
       - app
     restart: unless-stopped
     logging: *default-logging
+
+networks:
+  # Created by this stack under a fixed name, so other stacks can join it.
+  edge:
+    name: edge
 
 volumes:
   pgdata:
