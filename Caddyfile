@@ -3,3 +3,8 @@
 	encode gzip
 	reverse_proxy app:8000
 }
+
+# Sites of other apps on this server. Each app's deploy writes its own file to
+# /opt/caddy-sites, checks it together with this one, and reloads Caddy. An
+# empty or missing directory is fine.
+import /etc/caddy/sites/*.caddy

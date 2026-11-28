@@ -75,6 +75,33 @@ two commits before rolling back across one that removed or renamed something.
 | App secrets, `SITE_ADDRESS`, DB password | `/opt/terror-reco/.env.prod` on the server |
 | Database | `terror-reco_pgdata` Docker volume on the server |
 
+### Other apps on this server
+
+This stack's Caddy owns ports 80 and 443 and can serve other apps too. The
+first is [fundamental-agents](https://github.com/mbottoni/fundamental-agents),
+which runs as its own Compose project with its own database, deploy user and
+memory limits.
+
+- **Network.** This stack creates the Docker network `edge`. An app joins the
+  containers Caddy has to reach, under an alias of its own. Only Caddy joins it
+  from this side.
+- **Site.** The Caddyfile imports `/opt/caddy-sites/*.caddy`. An app's deploy
+  writes its file there, runs `caddy validate` on the whole configuration and
+  reloads Caddy, putting the old file back if either step fails. Those files
+  must not use `{$SITE_ADDRESS}`: that is this site's address.
+- **What is shared.** If the server or this Caddy is down, every app on it is
+  down. A broken file in `/opt/caddy-sites` would stop Caddy from starting, so
+  do not edit one there without `caddy validate`.
+- **Rolling this app back** to a version from before this section takes the
+  other apps offline until a newer version is deployed: the older files have
+  neither the import nor the network.
+
+To check what Caddy would load, on the server:
+
+```bash
+docker exec terror-reco-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+```
+
 ### Backups
 
 The `backup` service (`ops/backup.sh`) runs `pg_dump` every night at 03:00 UTC

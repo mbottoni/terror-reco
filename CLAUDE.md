@@ -186,6 +186,11 @@ a real `SECRET_KEY` and `PUBLIC_BASE_URL` (the site's origin; every absolute URL
 is built from it, never from the request's `Host` header). **When the domain changes, update
 `SITE_ADDRESS`, `PUBLIC_BASE_URL` and the `DEPLOY_URL` Actions variable together.**
 
+The Caddy here also serves other apps on the box (fundamental-agents): it joins the `edge`
+network, which this stack creates, and imports `/opt/caddy-sites/*.caddy`, which those apps'
+deploys write. Removing the import, the mount or the network takes them offline; see
+"Other apps on this server" in `docs/deployment.md`.
+
 On Linux, torch is locked to the CPU-only build: `pyproject.toml` declares it as a direct
 dependency sourced from the PyTorch CPU index (`[tool.uv.sources]`), held to one minor version so
 Linux and macOS run the same torch. The default PyPI wheel pulls in about 9 GB of CUDA libraries
