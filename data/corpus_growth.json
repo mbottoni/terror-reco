@@ -180,6 +180,11 @@
    "title": "Other Mommy",
    "why": "no IMDb rating",
    "on": "2026-11-28"
+  },
+  "43629": {
+   "title": "Doodlebug",
+   "why": "shorter than 60 minutes",
+   "on": "2026-11-29"
   }
  },
  "runs": [
@@ -245,6 +250,13 @@
    "declined": 2,
    "omdb_requests": 42,
    "corpus_size": 930
+  },
+  {
+   "on": "2026-11-29",
+   "added": 40,
+   "declined": 1,
+   "omdb_requests": 41,
+   "corpus_size": 970
   }
  ]
 }
