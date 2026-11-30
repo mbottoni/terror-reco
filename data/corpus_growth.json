@@ -185,6 +185,21 @@
    "title": "Doodlebug",
    "why": "shorter than 60 minutes",
    "on": "2026-11-29"
+  },
+  "1481343": {
+   "title": "The Devil's Mouth",
+   "why": "no IMDb rating",
+   "on": "2026-11-30"
+  },
+  "708336": {
+   "title": "Return of the Tooth Fairy",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-11-30"
+  },
+  "730769": {
+   "title": "Some Like It Rare",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-11-30"
   }
  },
  "runs": [
@@ -257,6 +272,13 @@
    "declined": 1,
    "omdb_requests": 41,
    "corpus_size": 970
+  },
+  {
+   "on": "2026-11-30",
+   "added": 40,
+   "declined": 3,
+   "omdb_requests": 43,
+   "corpus_size": 1010
   }
  ]
 }
