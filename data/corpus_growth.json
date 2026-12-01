@@ -200,6 +200,11 @@
    "title": "Some Like It Rare",
    "why": "under 5000 IMDb votes",
    "on": "2026-11-30"
+  },
+  "379862": {
+   "title": "Return",
+   "why": "no IMDb rating",
+   "on": "2026-12-01"
   }
  },
  "runs": [
@@ -279,6 +284,13 @@
    "declined": 3,
    "omdb_requests": 43,
    "corpus_size": 1010
+  },
+  {
+   "on": "2026-12-01",
+   "added": 40,
+   "declined": 1,
+   "omdb_requests": 41,
+   "corpus_size": 1050
   }
  ]
 }
