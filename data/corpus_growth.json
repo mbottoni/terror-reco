@@ -205,6 +205,11 @@
    "title": "Return",
    "why": "no IMDb rating",
    "on": "2026-12-01"
+  },
+  "575088": {
+   "title": "Baba Yaga: Terror of the Dark Forest",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-03"
   }
  },
  "runs": [
@@ -291,6 +296,13 @@
    "declined": 1,
    "omdb_requests": 41,
    "corpus_size": 1050
+  },
+  {
+   "on": "2026-12-03",
+   "added": 40,
+   "declined": 1,
+   "omdb_requests": 41,
+   "corpus_size": 1090
   }
  ]
 }
