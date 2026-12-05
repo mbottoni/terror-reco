@@ -215,6 +215,11 @@
    "title": "Megaboa",
    "why": "under 5000 IMDb votes",
    "on": "2026-12-04"
+  },
+  "13934": {
+   "title": "Mater and the Ghostlight",
+   "why": "shorter than 60 minutes",
+   "on": "2026-12-05"
   }
  },
  "runs": [
@@ -315,6 +320,13 @@
    "declined": 1,
    "omdb_requests": 41,
    "corpus_size": 1130
+  },
+  {
+   "on": "2026-12-05",
+   "added": 40,
+   "declined": 1,
+   "omdb_requests": 41,
+   "corpus_size": 1170
   }
  ]
 }
