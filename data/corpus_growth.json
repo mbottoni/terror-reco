@@ -220,6 +220,11 @@
    "title": "Mater and the Ghostlight",
    "why": "shorter than 60 minutes",
    "on": "2026-12-05"
+  },
+  "801071": {
+   "title": "The Jack in the Box: Awakening",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-06"
   }
  },
  "runs": [
@@ -327,6 +332,13 @@
    "declined": 1,
    "omdb_requests": 41,
    "corpus_size": 1170
+  },
+  {
+   "on": "2026-12-06",
+   "added": 40,
+   "declined": 1,
+   "omdb_requests": 41,
+   "corpus_size": 1210
   }
  ]
 }
