@@ -339,6 +339,13 @@
    "declined": 1,
    "omdb_requests": 41,
    "corpus_size": 1210
+  },
+  {
+   "on": "2026-12-07",
+   "added": 40,
+   "declined": 0,
+   "omdb_requests": 40,
+   "corpus_size": 1250
   }
  ]
 }
