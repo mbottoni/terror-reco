@@ -225,6 +225,16 @@
    "title": "The Jack in the Box: Awakening",
    "why": "under 5000 IMDb votes",
    "on": "2026-12-06"
+  },
+  "999136": {
+   "title": "Do Not Enter",
+   "why": "no IMDb rating",
+   "on": "2026-12-08"
+  },
+  "464737": {
+   "title": "The End?",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-08"
   }
  },
  "runs": [
@@ -346,6 +356,13 @@
    "declined": 0,
    "omdb_requests": 40,
    "corpus_size": 1250
+  },
+  {
+   "on": "2026-12-08",
+   "added": 40,
+   "declined": 2,
+   "omdb_requests": 42,
+   "corpus_size": 1290
   }
  ]
 }
