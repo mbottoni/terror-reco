@@ -112,6 +112,9 @@
           {% if m.year %}<span>{{ (m.year | string)[:4] }}</span>{% endif %}
           {% if m.runtime and m.runtime != 'N/A' %}<span aria-hidden="true">·</span><span>{{ m.runtime }}</span>{% endif %}
         </p>
+        {% if m.streams_on %}
+        <p class="card-stream" title="Streaming in {{ watch_region }}">On {{ m.streams_on[0] }}{% if m.streams_on | length > 1 %} +{{ m.streams_on | length - 1 }}{% endif %}</p>
+        {% endif %}
         {% if m.match_terms %}
         {# Why this film matched, in the user's own words #}
         <p class="card-match" title="Keywords your search matched">
@@ -150,6 +153,11 @@
   {% if more_url %}
   <p class="show-more"><a class="share-btn" href="{{ more_url }}">Show more</a></p>
   {% endif %}
+  {# TMDB requires the JustWatch credit wherever availability is shown, and
+     the data is a snapshot, so it carries its date. #}
+  {% if movies | selectattr("streams_on") | list %}
+  <p class="provider-note stream-note">Streaming in {{ watch_region }} as of {{ providers_as_of }}. Data by JustWatch, via TMDB. Open a film to change the region.</p>
+  {% endif %}
   {# One click on the whole set. Per-film ratings sit behind the modal and
      almost nobody leaves them; this is the signal the eval can actually use. #}
   <div class="set-feedback" id="set-feedback" hidden>
@@ -169,7 +177,7 @@
     {% set ns = namespace(any=false) %}
     <ul class="relief-list">
       {% for chip in refine.chips %}
-      {% set n = relief.get("english_only" if chip.key == "english" else chip.key, 0) %}
+      {% set n = relief.get({"english": "english_only", "stream": "stream_region"}.get(chip.key, chip.key), 0) %}
       {% if n %}{% set ns.any = true %}
       <li><a href="{{ chip.remove_url }}">Remove &ldquo;{{ chip.label }}&rdquo;</a>
           <span class="relief-count">{{ n }} film{{ "" if n == 1 else "s" }} would qualify</span></li>
@@ -327,6 +335,8 @@ var MOVIES = [
 var IS_LOGGED_IN = {{ "true" if user else "false" }};
 var SAVED_IDS = new Set({{ (saved_ids or []) | tojson }});
 var MOOD = {{ mood | tojson }};
+var REGIONS = {{ regions | tojson }};
+var WATCH_REGION = {{ watch_region | tojson }};
 var STRATEGY = {{ strategy | tojson }};
 // Identifies this result set for anonymous usage measurement; null when the
 // set is not being measured (a shared link).
@@ -398,19 +408,58 @@ function toggleSaved(imdbId){
 
 // Where to watch. Built with DOM nodes, never innerHTML: provider names come
 // from a third-party data source. A film with no data shows no section.
-function renderProviders(imdbId){
+// The region is a guess from the browser's language until the visitor picks
+// one here; the server then remembers it for the session.
+function providersHeading(imdbId){
+  var heading = document.createElement('h3');
+  heading.className = 'similar-heading';
+  var label = document.createElement('label');
+  label.htmlFor = 'region-select';
+  label.textContent = 'Where to watch in ';
+  heading.appendChild(label);
+  var select = document.createElement('select');
+  select.id = 'region-select';
+  select.className = 'region-select';
+  REGIONS.forEach(function(code){
+    var option = document.createElement('option');
+    option.value = code; option.textContent = code;
+    option.selected = code === WATCH_REGION;
+    select.appendChild(option);
+  });
+  select.addEventListener('change', function(){
+    WATCH_REGION = select.value;
+    renderProviders(imdbId, true);
+  });
+  heading.appendChild(select);
+  return heading;
+}
+
+function renderProviders(imdbId, chosen){
   var box = document.getElementById('modal-providers');
   if(!box) return;
   box.textContent = '';
   if(!imdbId) return;
-  fetch('/api/providers/' + encodeURIComponent(imdbId))
-    .then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); })
+  // Sent only once the visitor has chosen: sending the guess would make the
+  // server remember a guess as a choice.
+  fetch('/api/providers/' + encodeURIComponent(imdbId) + (chosen ? '?region=' + encodeURIComponent(WATCH_REGION) : ''))
+    .then(function(r){
+      if(r.ok) return r.json();
+      // Nothing listed there: say so and keep the control on screen, since
+      // the region may be the thing that is wrong.
+      if(r.status === 404) return {region: WATCH_REGION, none: true};
+      return Promise.reject(r.status);
+    })
     .then(function(data){
       if(_currentIdx === null || (MOVIES[_currentIdx] || {}).imdb_id !== imdbId) return;
-      var heading = document.createElement('h3');
-      heading.className = 'similar-heading';
-      heading.textContent = 'Where to watch (' + data.region + ')';
-      box.appendChild(heading);
+      WATCH_REGION = data.region;
+      box.appendChild(providersHeading(imdbId));
+      if(data.none){
+        var nothing = document.createElement('p');
+        nothing.className = 'provider-note';
+        nothing.textContent = 'Nothing is listed for this film there.';
+        box.appendChild(nothing);
+        return;
+      }
       [['Stream', data.stream], ['Rent', data.rent], ['Buy', data.buy]].forEach(function(row){
         if(!row[1] || !row[1].length) return;
         var line = document.createElement('p');

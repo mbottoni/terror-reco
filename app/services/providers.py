@@ -66,6 +66,18 @@ def region_from_accept_language(header: str | None) -> str:
     return DEFAULT_REGION
 
 
+def streams_in(imdb_id: str, region: str) -> list[str]:
+    """Services *imdb_id* streams on in *region*; empty when none is listed.
+
+    Empty also when nothing is known about the film there: the snapshot
+    cannot tell "not available" from "no data", and a filter for films one
+    can stream should only pass the ones it is sure of.
+    """
+    film = (load_providers().get("films") or {}).get(imdb_id) or {}
+    entry = film.get(region) if region in REGIONS else None
+    return list((entry or {}).get("stream") or [])
+
+
 def providers_for(imdb_id: str, region: str) -> dict[str, Any] | None:
     """Availability of one film in one region, or None when nothing is known.
 

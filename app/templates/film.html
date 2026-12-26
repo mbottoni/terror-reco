@@ -66,9 +66,14 @@
         {% endif %}
       </div>
 
-      {% if providers %}
       <div class="modal-providers">
-        <h2 class="similar-heading">Where to watch ({{ providers.region }})</h2>
+        <h2 class="similar-heading">Where to watch in {{ watch_region }}</h2>
+        {# The region is a guess from the browser's language until one is
+           picked here; it is then remembered for the session. #}
+        <p class="provider-row region-row"><span class="provider-kind">Region</span>{% for code in regions %}{% if code == watch_region %}<span class="provider-chip region-current" aria-current="true">{{ code }}</span>{% else %}<a class="provider-chip" href="?region={{ code }}" rel="nofollow">{{ code }}</a>{% endif %}{% endfor %}</p>
+        {% if not providers %}
+        <p class="provider-note">Nothing is listed for this film there.</p>
+        {% else %}
         {% for kind, names in [("Stream", providers.stream), ("Rent", providers.rent), ("Buy", providers.buy)] %}
         {% if names %}
         <p class="provider-row"><span class="provider-kind">{{ kind }}</span>{% for name in names %}<span class="provider-chip">{{ name }}</span>{% endfor %}</p>
@@ -79,8 +84,8 @@
         <p class="provider-note">As of {{ providers.as_of }}. Data by JustWatch, via TMDB.
           {% if providers.link | safe_url %}<a href="{{ providers.link }}" target="_blank" rel="noopener">Check current availability</a>{% endif %}
         </p>
+        {% endif %}
       </div>
-      {% endif %}
 
       {% if similar %}
       <div class="modal-similar">

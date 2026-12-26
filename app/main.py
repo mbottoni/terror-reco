@@ -41,6 +41,7 @@ from .schemas import (
 from .security import poster_variant, require_csrf, safe_url, session_csrf_token
 from .services.corpus import CorpusNotBuiltError
 from .services.personalization import UserTaste, explain_by_liked_films, load_user_taste
+from .services.providers import DEFAULT_REGION
 from .services.recommender import (
     MAX_SHARED_FILMS,
     explain_match,
@@ -354,6 +355,7 @@ async def index(
             # Someone who has already given is thanked, not asked again.
             "supporter": supporter_since(db, user) is not None,
             "catalogue": _catalogue(),
+            "watch_region": visitor_region(request),
         },
     )
 
@@ -382,6 +384,7 @@ def refine_context(
     english: bool,
     tilt: str | None = None,
     years: list[int] | None = None,
+    stream_region: str | None = None,
 ) -> dict[str, Any]:
     """What the results page needs to adjust a search without starting over.
 
@@ -408,6 +411,9 @@ def refine_context(
     if english:
         params["english"] = "1"
         labels["english"] = "English only"
+    if stream_region:
+        params["stream"] = "1"
+        labels["stream"] = f"Streaming in {stream_region}"
     if limit != DEFAULT_RESULT_LIMIT:
         params["limit"] = str(limit)
         labels["limit"] = f"{limit} results"
@@ -471,6 +477,25 @@ def refine_context(
 DEFAULT_RESULT_LIMIT = 6
 
 
+def visitor_region(request: Request, asked: str | None = None) -> str:
+    """Where this visitor watches films: the region they asked for (which is
+    then remembered for the session), else the one remembered, else a guess
+    from the browser's language. The guess is often wrong (an English-language
+    browser anywhere reads as US), which is why it can be corrected."""
+    from .services.providers import REGIONS, region_from_accept_language
+
+    if asked:
+        # Kept as asked even when it is not a stored region: the caller then
+        # finds nothing for it, which is the truth.
+        if asked.upper() in REGIONS:
+            request.session["region"] = asked.upper()
+        return asked.upper()
+    stored = request.session.get("region")
+    if stored in REGIONS:
+        return str(stored)
+    return region_from_accept_language(request.headers.get("accept-language"))
+
+
 def _blank_to(default: Any) -> BeforeValidator:
     return BeforeValidator(lambda v: default if isinstance(v, str) and not v.strip() else v)
 
@@ -531,13 +556,13 @@ async def film_page(
     """One film: what the dialog on a results page shows, at an address of
     its own. Read from the corpus and the providers snapshot; no network.
     A film that is not in the corpus (or has left it) answers 404."""
-    from .services.providers import providers_for, region_from_accept_language
+    from .services.providers import REGIONS, providers_for
 
     found = await run_in_threadpool(films_by_ids, [imdb_id])
     if not found:
         raise HTTPException(status_code=404, detail="No such film")
     film = found[0]
-    chosen = (region or region_from_accept_language(request.headers.get("accept-language"))).upper()
+    chosen = visitor_region(request, region)
     year = str(film.get("year") or "")[:4]
     rating, saved = 0, False
     if user:
@@ -561,6 +586,8 @@ async def film_page(
             "year": year,
             "tags": [t.strip() for t in str(film.get("tags") or "").split(",") if t.strip()],
             "providers": providers_for(imdb_id, chosen),
+            "watch_region": chosen,
+            "regions": list(REGIONS),
             "similar": await run_in_threadpool(similar_movies, imdb_id=imdb_id, limit=6),
             # The search the title detector reads as "films like this one".
             "like_url": "/recommend?" + urlencode({"mood": f"like {film['title']} {year}".strip()}),
@@ -651,6 +678,7 @@ async def _rank_films(
     tilt: str | None,
     taste: UserTaste,
     just_seen: set[str],
+    stream_region: str | None = None,
 ) -> list[dict[str, Any]]:
     """The films for a search. The results page and ``/api/recommendations``
     both call this, so the API is the page's data and cannot drift from it.
@@ -669,6 +697,7 @@ async def _rank_films(
             max_year=max_year,
             min_rating=min_rating,
             english_only=english,
+            stream_region=stream_region,
             seed=seed,
             temperature=temperature,
             demote_ids=just_seen,
@@ -684,6 +713,7 @@ async def _rank_films(
         max_year=max_year,
         min_rating=min_rating,
         english_only=english,
+        stream_region=stream_region,
         seed=seed,
         temperature=temperature,
         keep_internal=True,  # preserves _embedding_row so unified reuses cached vectors
@@ -723,6 +753,12 @@ async def ui_recommendations(
     min_rating: Annotated[_Rating | None, _BLANK_IS_UNSET, Query()] = None,
     limit: Annotated[int, _BLANK_IS_DEFAULT_LIMIT, Query(ge=1, le=20)] = DEFAULT_RESULT_LIMIT,
     english: Annotated[int | None, _BLANK_IS_UNSET, Query()] = None,
+    stream: Annotated[
+        int | None, _BLANK_IS_UNSET, Query(description="1: only films streaming in the region")
+    ] = None,
+    region: Annotated[
+        str | None, _BLANK_IS_UNSET, Query(min_length=2, max_length=2, description="e.g. GB")
+    ] = None,
     seed: Annotated[
         int | None,
         _BLANK_IS_UNSET,
@@ -745,6 +781,8 @@ async def ui_recommendations(
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     strategy_key, tilt = _strategy_and_tilt(strategy, tilt)
+    watch_region = visitor_region(request, region)
+    stream_region = watch_region if stream else None
 
     # A shared link names the films themselves. A seed cannot do this job:
     # the set on screen is a random draw, possibly personalised, and replaying
@@ -781,6 +819,7 @@ async def ui_recommendations(
             tilt=tilt,
             taste=_load_taste(db, user) if strategy_key == "unified" else UserTaste(),
             just_seen=just_seen | off_page,
+            stream_region=stream_region,
         )
         # Demoted films still fill a page when little else fits; here they must not.
         fresh = [m for m in fresh if str(m.get("imdb_id") or "") not in off_page]
@@ -809,7 +848,7 @@ async def ui_recommendations(
     # Nothing came back and filters were on: work out which filter did it, so
     # the page can say so instead of blaming the mood.
     relief: dict[str, int] = {}
-    if not movies and (min_year or max_year or min_rating is not None or english):
+    if not movies and (min_year or max_year or min_rating is not None or english or stream):
         try:
             relief = await run_in_threadpool(
                 films_without_each_filter,
@@ -817,14 +856,18 @@ async def ui_recommendations(
                 max_year=max_year,
                 min_rating=min_rating,
                 english_only=bool(english),
+                stream_region=stream_region,
             )
         except Exception:  # noqa: BLE001 - an explanation must never break the page
             relief = {}
 
     # Explain each result in the user's own words: which of the film's
     # keywords the query actually hit.
+    from .services.providers import REGIONS, load_providers, streams_in
+
     for movie in movies:
         movie["match_terms"] = explain_match(mood, movie)
+        movie["streams_on"] = streams_in(str(movie.get("imdb_id") or ""), watch_region)
 
     # Save history if logged in. Opening someone's shared set is not a search
     # the viewer made, so it is not recorded as one.
@@ -858,6 +901,7 @@ async def ui_recommendations(
         english=bool(english),
         tilt=tilt,
         years=[int(str(m["year"])[:4]) for m in movies if str(m.get("year") or "")[:4].isdigit()],
+        stream_region=stream_region,
     )
     # Offered while the ranking still had a full row to give and the page has room.
     more_url = None
@@ -888,6 +932,9 @@ async def ui_recommendations(
         {
             "mood": mood,
             "more_url": more_url,
+            "watch_region": watch_region,
+            "regions": list(REGIONS),
+            "providers_as_of": str(load_providers().get("fetched_at") or "")[:10],
             "signin_url": signin_url,
             "kept_count": len(kept),
             "saved_ids": saved_ids,
@@ -921,6 +968,8 @@ async def api_recommendations(
     min_rating: _Rating | None = Query(default=None),
     limit: int = Query(default=DEFAULT_RESULT_LIMIT, ge=1, le=20),
     english: int | None = Query(default=None),
+    stream: int | None = Query(default=None, description="1: only films streaming in `region`"),
+    region: str | None = Query(default=None, min_length=2, max_length=2),
     seed: int | None = Query(default=None),
     tilt: str | None = Query(default=None),
 ) -> dict[str, Any]:
@@ -941,6 +990,7 @@ async def api_recommendations(
             tilt=tilt,
             taste=UserTaste(),
             just_seen=set(),
+            stream_region=(region or DEFAULT_REGION).upper() if stream else None,
         )
     except CorpusNotBuiltError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -984,10 +1034,9 @@ async def api_providers(
     The region is the one asked for, or a guess from the browser's language.
     Answers 404 when nothing is known, so the page simply shows no section.
     """
-    from .services.providers import providers_for, region_from_accept_language
+    from .services.providers import providers_for
 
-    chosen = (region or region_from_accept_language(request.headers.get("accept-language"))).upper()
-    found = providers_for(imdb_id, chosen)
+    found = providers_for(imdb_id, visitor_region(request, region))
     if found is None:
         raise HTTPException(status_code=404, detail="No availability data for this film")
     return found
