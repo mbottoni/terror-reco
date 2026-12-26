@@ -74,6 +74,24 @@ _IMDB_ID_RE = re.compile(r"^tt\d{5,10}$")
 MAX_SHARED_FILMS = 20
 
 
+def with_their_franchises(films: list[dict[str, Any]]) -> set[str]:
+    """Ids of *films* and of every corpus film in a franchise one of them is in.
+
+    What "show more" must not bring back: a film already on screen, or
+    another entry of a franchise that already has one there.
+    """
+    from .corpus import get_corpus_and_embeddings
+
+    ids = {str(m.get("imdb_id") or "") for m in films}
+    collections = {m["collection_id"] for m in films if m.get("collection_id") is not None}
+    if collections:
+        corpus, _ = get_corpus_and_embeddings()
+        ids |= {
+            str(m.get("imdb_id") or "") for m in corpus if m.get("collection_id") in collections
+        }
+    return ids
+
+
 def films_by_ids(ids: list[str]) -> list[dict[str, Any]]:
     """Corpus films for *ids*, in the order given.
 

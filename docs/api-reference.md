@@ -42,6 +42,7 @@ The results page.
 | `tilt` | string | none | `mainstream` or `obscure`: raises or removes the weight of popularity. Forces the unified strategy, the only one with a popularity signal |
 | `seed` | int | none | Makes the result reproducible and turns the randomness off. Used by the eval |
 | `ids` | string | none | Comma-separated IMDb ids. Shows exactly these films, with no ranking. This is what a shared link carries |
+| `after` | string | none | Comma-separated IMDb ids already on screen. They are kept, in order, and the next `limit` films of the ranking are added (none of them, and no other entry of their franchises). This is the "Show more" link; a page stops at 20 films |
 
 Filters are applied before ranking. If they leave nothing, the page names the
 filter responsible. A filter field submitted blank counts as unset. When the
