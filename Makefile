@@ -1,4 +1,4 @@
-.PHONY: setup run docker clean format lint typecheck test ci deployment corpus grow corpus-validate eval eval-graded eval-pool eval-gate eval-export providers tune requirements migrate migration migrate-check
+.PHONY: setup run docker clean format lint typecheck test ci deployment corpus grow tag corpus-validate eval eval-graded eval-pool eval-gate eval-export providers tune requirements migrate migration migrate-check
 
 
 setup:
@@ -54,6 +54,11 @@ corpus-validate:
 # Keep in sync with uv.lock; CI verifies the lock, this keeps the image honest.
 requirements:
 	uv export --frozen --no-hashes --no-dev --no-emit-project --format requirements-txt -o requirements.txt
+
+# Write out the films that carry predicted tags, with the prompt for a proper
+# tagging pass (see scripts/tag_pass.py and docs/corpus-growth.md).
+tag:
+	.venv/bin/python scripts/tag_pass.py export
 
 # Export an evaluation set from real user feedback (see docs/evaluation-baseline.md)
 eval-export:
