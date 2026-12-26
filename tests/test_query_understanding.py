@@ -248,14 +248,34 @@ class TestStatedFacts:
         ruled_out = read("ghosts but not R-rated")
         assert ruled_out.not_rated == {"R"} and not ruled_out.rated
 
+    @pytest.mark.parametrize(
+        ("query", "asked", "ruled_out"),
+        [
+            ("ghost stories in Japanese", {"ja"}, set()),
+            ("Spanish-language horror", {"es"}, set()),
+            ("French language vampires", {"fr"}, set()),
+            ("horror in Chinese", {"zh", "cn"}, set()),
+            ("foreign horror", set(), {"en"}),
+            ("zombies, subtitled", set(), {"en"}),
+            ("a vampire film not in English", set(), {"en"}),
+            ("slasher with no subtitles", {"en"}, set()),
+            # Where a film is from, not what is spoken in it: left to the tags.
+            ("Japanese ghost story", set(), set()),
+            ("a haunting in Connecticut", set(), set()),
+        ],
+    )
+    def test_language(self, query: str, asked: set[str], ruled_out: set[str]) -> None:
+        intent = read(query)
+        assert (intent.language, intent.not_language) == (asked, ruled_out)
+
     def test_a_fact_is_not_also_read_as_a_quality(self) -> None:
         assert read("short zombies").want == {"zombies": 1.0}
 
     def test_films_are_held_to_every_stated_fact(self) -> None:
         films = [
-            {"year": "2019", "runtime": "85 min", "rated": "PG-13", "language": "English"},
-            {"year": "2019", "runtime": "125 min", "rated": "R", "language": "Korean, English"},
-            {"year": "1975", "runtime": None, "rated": None, "language": None},
+            {"year": "2019", "runtime": "85 min", "rated": "PG-13", "original_language": "en"},
+            {"year": "2019", "runtime": "125 min", "rated": "R", "original_language": "ko"},
+            {"year": "1975", "runtime": None, "rated": None, "original_language": None},
         ]
 
         def broken(query: str) -> list[bool]:
@@ -265,10 +285,12 @@ class TestStatedFacts:
         assert broken("under 90 minutes") == [False, True, True]  # unknown length does not pass
         assert broken("PG-13 horror") == [False, True, True]
         assert broken("not R-rated") == [False, True, True]
+        assert broken("horror in Korean") == [True, False, True]
+        assert broken("foreign horror") == [True, False, True]  # unknown language does not pass
 
     def test_the_switch_restores_the_old_reading(self, monkeypatch: pytest.MonkeyPatch) -> None:
         import app.services.query_understanding as qu
 
         monkeypatch.setattr(qu, "READ_FACTS", False)
-        assert not read("short PG-13 horror after 2010")
+        assert not read("short PG-13 horror after 2010, in French")
         assert read("horror from the 2000s").years == (2000, 2009)

@@ -194,6 +194,9 @@ def map_tmdb_to_corpus(detail: dict[str, Any], *, image_base: str) -> dict[str, 
         "language": _first(
             [lang.get("english_name", "") for lang in detail.get("spoken_languages") or []]
         ),
+        # The one language the film is in (ISO 639-1). ``language`` above lists
+        # every language spoken, in no reliable order.
+        "original_language": detail.get("original_language") or None,
         "country": _first([c.get("name", "") for c in detail.get("production_countries") or []]),
         "rated": _us_certification(detail),
         "awards": None,

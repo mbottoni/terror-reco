@@ -160,5 +160,7 @@ def test_every_corpus_film_says_when_it_was_added() -> None:
     corpus = load_corpus()
     if not corpus:
         pytest.skip("corpus not built in this environment")
+    unspoken = [m["title"] for m in corpus if not m.get("original_language")]
+    assert not unspoken, f"films without original_language: {unspoken[:5]}"
     undated = [m["title"] for m in corpus if not m.get("added_on")]
     assert not undated, f"films without added_on: {undated[:5]}"

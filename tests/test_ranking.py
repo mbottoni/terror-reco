@@ -203,10 +203,18 @@ class TestPrefilter:
             assert not _passes_filters(sparse, **kwargs)  # type: ignore[arg-type]
 
     def test_year_range_and_language(self) -> None:
-        movie = _movie("A", year="1985", language="English, Italian")
+        movie = _movie("A", year="1985", original_language="en")
         base = {"min_year": 1980, "max_year": 1990, "min_rating": None, "english_only": True}
         assert _passes_filters(movie, **base)  # type: ignore[arg-type]
         assert not _passes_filters(movie, **{**base, "min_year": 1990})  # type: ignore[arg-type]
+
+    def test_english_only_goes_by_the_films_own_language(self) -> None:
+        """Not by the languages spoken in it: a Japanese film with some English is out."""
+        only = {"min_year": None, "max_year": None, "min_rating": None, "english_only": True}
+        japanese = _movie("J", language="English, Japanese", original_language="ja")
+        polyglot = _movie("E", language="German, Latin, English", original_language="en")
+        assert not _passes_filters(japanese, **only)  # type: ignore[arg-type]
+        assert _passes_filters(polyglot, **only)  # type: ignore[arg-type]
 
 
 class TestEmbeddingText:
