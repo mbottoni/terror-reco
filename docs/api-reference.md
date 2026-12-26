@@ -81,18 +81,27 @@ Pages that need an account redirect to `/auth/login` when signed out.
 
 ### `GET /api/recommendations`
 
-Semantic-strategy results as JSON. (The results page defaults to the unified
-strategy; this endpoint does not offer it.)
+The results page's films as JSON: the same ranking call, so the same default
+strategy (unified), filters and bounds. It leaves out what belongs to a
+visitor: personal taste and the demotion of films already shown.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `mood` | string, required | -- | Free-text description |
-| `limit` | int | `6` | Number of films |
+| `strategy` | string | `unified` | `unified` or `semantic`; anything else is the default |
+| `limit` | int, 1 to 20 | `6` | Number of films |
+| `min_year`, `max_year` | int | none | Release-year bounds |
+| `min_rating` | float, 0 to 10 | none | Minimum IMDb rating |
+| `english` | int | none | `1` for films that list English |
+| `tilt` | string | none | `mainstream` or `obscure`; forces the unified strategy |
 | `seed` | int | none | Reproducible, deterministic result |
 
 ```json
-{"mood": "folk horror", "count": 6, "results": [{"imdb_id": "tt0070917", "title": "The Wicker Man", "...": "..."}]}
+{"mood": "folk horror", "strategy": "unified", "named_films": [], "count": 6,
+ "results": [{"imdb_id": "tt0070917", "title": "The Wicker Man", "match_terms": ["folk horror"], "...": "..."}]}
 ```
+
+`422` for a parameter out of range.
 
 `503` if the corpus is missing.
 
