@@ -129,6 +129,8 @@ alembic post-write hooks so they pass `make lint` without a manual pass.
 
 ## Personalisation and tuning
 
+**Seen films** (`app/seen.py`): `SeenFilm` rows mark a film as watched with no opinion; `seen_ids()` is those plus every film the user rated either way. With `User.hide_seen` (on by default, a checkbox on the account page) they are left out **before** ranking (`hidden_ids` in `recommend_movies_advanced()`), so the page still fills. A seen mark never feeds the taste vector.
+
 `MovieFeedback` now feeds ranking via `services/personalization.py`. Two mechanisms with
 deliberately different strength: a **taste vector** (mean corpus embedding of liked films,
 blended in as a weighted signal, requires >= `MIN_LIKES_FOR_TASTE` likes) and **demotion**

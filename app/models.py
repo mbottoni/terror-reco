@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -38,6 +38,9 @@ class User(Base):
     google_sub: Mapped[str | None] = mapped_column(
         String(64), unique=True, index=True, nullable=True
     )
+    # Leave films the user has seen (marked, liked or disliked) out of their
+    # results. On for everyone; it does nothing until a film is marked.
+    hide_seen: Mapped[bool] = mapped_column(default=True, server_default=true())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     history: Mapped[list[SearchHistory]] = relationship(
@@ -49,6 +52,7 @@ class User(Base):
     watchlist: Mapped[list[WatchlistItem]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    seen: Mapped[list[SeenFilm]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class SearchHistory(Base):
@@ -117,6 +121,25 @@ class WatchlistItem(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     user: Mapped[User] = relationship(back_populates="watchlist")
+
+
+class SeenFilm(Base):
+    """A film a user says they have watched, with no opinion attached.
+
+    Neither a like (which keeps a film in the results and feeds the taste
+    vector) nor a dislike (which demotes it) nor a save (which means "not
+    yet"). It only says: show me something else.
+    """
+
+    __tablename__ = "seen_films"
+    __table_args__ = (UniqueConstraint("user_id", "imdb_id", name="uq_seen_user_movie"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    imdb_id: Mapped[str] = mapped_column(String(20), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    user: Mapped[User] = relationship(back_populates="seen")
 
 
 class MovieFeedback(Base):

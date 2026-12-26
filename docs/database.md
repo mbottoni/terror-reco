@@ -63,6 +63,8 @@ with `strategy = "onboarding"` and no mood.
 `poster_url`, unique on `(user_id, imdb_id)`. Kept apart from feedback on
 purpose: saving a film says nothing about liking it.
 
+**`seen_films`** — films the user says they have watched, with no opinion: `user_id`, `imdb_id`, unique on the pair. With `users.hide_seen` (default true) these, and every rated film, are left out of that user's results.
+
 **`public_lists`** — a watchlist published at a random address: `user_id` (one per user), `slug`, `title`, `description`. A row is the publication: unpublishing deletes it, and publishing again creates a new slug, so a withdrawn link stays dead.
 
 ### Payments
@@ -105,6 +107,7 @@ identifies "this set for this mood" across the three tables.
 users ─┬─< search_history ──< search_results
        ├─< movie_feedback
        ├─< watchlist
+       ├─< seen_films
        ├─< password_reset_tokens
        ├─< email_verification_tokens
        ├─< payments          (user_id nullable, kept on account deletion)
@@ -114,7 +117,7 @@ impressions ··· interactions   (joined by result_key and visitor_id; no user)
 ```
 
 Deleting an account removes the user, their history and result rows,
-feedback, watchlist, reset and confirmation tokens, and unlinks their payments and set
+feedback, watchlist, seen films, reset and confirmation tokens, and unlinks their payments and set
 verdicts.
 
 ## Migrations
