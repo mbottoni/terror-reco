@@ -685,3 +685,25 @@ The losses are spread over the whole range of fit: "creature feature with a mons
 
 **Closed as proposed.** Conditional on: fit measured as the best cosine over the vocabulary; the weight moved to semantic; this catalogue and these 55 moods; no noise. What it leaves open: why a mood with a well-fitting tag ("haunted house", "demonic possession") still loses. That points at which films carry the tag, not at the weight, and was not looked into here.
 
+## The grown catalogue, judged (2026-12-26)
+
+The catalogue went from 650 to 1,330 films between 2026-11-20 and today, and none of the added films had a grade. Today: the 640 films carrying predicted tags were tagged properly (`scripts/tag_pass.py`; 56% of the predicted tags were confirmed), then `graded_eval.py pool` listed 1,362 unjudged pairs across all 102 queries and they were graded in one blind pass (six agents, a sixth of the queries each; constraint queries with credits, country and year shown). 408 were graded 2, 503 graded 1, 451 graded 0. The 40 films added today still carry predicted tags.
+
+Unified as served, five draws per query, NDCG@6, same judgments for both columns (`--as-of 2026-11-20` for the first):
+
+| | 650 films | 1,330 films | Page judged a fit |
+|---|---|---|---|
+| 55 moods | 0.749 | 0.775 | 90% to 94% |
+| 23 constraint queries | 0.756 | 0.781 | 86% to 92% |
+| 24 title queries | 0.670 | 0.683 | 89% to 91% |
+
+Holes: none for unified on either catalogue (0.4 at most). The deterministic arm agrees with the as-served one (0.781 / 0.774 / 0.714 at 1,330 films).
+
+**What this does not show.**
+
+- No interval on the differences: the two columns come from separate runs and were not paired per query. The moods interval on one column is about ±0.045, so "the larger catalogue is not worse" is supported and "it is better" is not.
+- The 650-film column is lower than the 0.755 recorded on 2026-11-20 for the same catalogue because NDCG's ideal ordering is taken over every judged film, and today's grades added 408 more films graded 2. Scores from before and after a judging pass are not comparable; the two columns here are.
+- The fits share rising with the catalogue is partly the judge: these 1,362 pairs were graded 2 or 1 in 67% of cases.
+- An AI model wrote the tags and an AI model graded the films, in one pass, with no person checking. About ten films from 2025 and 2026 were graded from the overview alone.
+- The blend weights were fitted on the 650-film catalogue and the narrower candidate pool (see the entry above), and were not re-fitted.
+
