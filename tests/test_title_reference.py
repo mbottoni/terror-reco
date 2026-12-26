@@ -216,3 +216,56 @@ def test_a_cue_is_not_read_as_part_of_a_misspelt_title() -> None:
     assert ids("like Final Destination 2000") == ("tt3",)
     assert ids("like the final destination") == ("tt4",)
     assert ids("like frankenstien") == ("tt1",)  # a misspelling after the cue still resolves
+
+
+def test_a_phrase_that_describes_many_films_is_a_mood_even_when_a_film_is_called_that() -> None:
+    """Growth added "A Haunted House" and "Demons"; "haunted house" and
+    "demons" typed alone then returned "films like" them (#172)."""
+    described = [
+        _film(f"tt9{i}", f"Film {i}", 2000, keywords="haunted house, demons") for i in range(10)
+    ]
+    corpus = [
+        _film("tt1", "A Haunted House", 2013),
+        _film("tt2", "Demons", 1985),
+        _film("tt3", "Hereditary", 2018),
+        *described,
+    ]
+
+    def ids(query: str) -> tuple[str, ...] | None:
+        ref = find_title_references(query, corpus)
+        return ref.imdb_ids if ref else None
+
+    assert ids("haunted house") is None  # one letter from the title
+    assert ids("demons") is None  # the title exactly
+    # Said to be a film, it still is one.
+    assert ids("like Demons") == ("tt2",)
+    assert ids("demons 1985") == ("tt2",)
+    assert ids("a haunted house 2013") == ("tt1",)
+    # A misspelt title that describes nothing is still found.
+    assert ids("hereditery") == ("tt3",)
+
+
+@needs_corpus
+@pytest.mark.parametrize(
+    "mood",
+    ["haunted house", "home invasion", "vampire", "vampires", "demons", "revenge", "men"],
+)
+def test_plain_moods_the_catalogue_has_titles_for(mood: str) -> None:
+    assert find_title_references(mood, load_corpus()) is None
+
+
+@needs_corpus
+def test_no_tag_or_alias_typed_alone_is_read_as_a_title() -> None:
+    """The growth job runs the suite before committing, so a new film whose
+    title is a tag's name stops there instead of hijacking the tag."""
+    from app.services.query_understanding import ALIASES
+
+    corpus = load_corpus()
+    vocabulary = json.loads((ROOT / "data/film_tags.json").read_text())["vocabulary"]
+    names = [entry["tag"] for group in vocabulary.values() for entry in group]
+    hijacked = {
+        q: ref.titles
+        for q in [*names, *ALIASES]
+        if (ref := find_title_references(q, corpus)) is not None
+    }
+    assert not hijacked
