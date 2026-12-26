@@ -170,17 +170,41 @@ def make_rankers() -> dict[str, Callable[..., list[dict[str, Any]]]]:
     return {"semantic": semantic, "unified": unified, "served": served}
 
 
-def load_ranking_inputs() -> tuple[list[dict[str, Any]], np.ndarray]:
-    from app.services.corpus import get_corpus_embeddings, load_corpus
+def load_ranking_inputs(as_of: str | None = None) -> tuple[list[dict[str, Any]], np.ndarray]:
+    """The corpus and its vectors; with *as_of*, only the films present on
+    that date (``added_on``), and the rankers then see only those.
 
-    corpus = load_corpus()
+    Growth adds films nobody has judged, which score 0 when they reach a page.
+    Scoring a ranking change on a dated catalogue keeps growth out of the
+    comparison. Tags and film data are today's; only the film list is dated.
+    """
+    import app.services.corpus as corpus_mod
+    import app.services.unified_recommender as unified
+
+    corpus, embeddings = corpus_mod.get_corpus_and_embeddings()
     if not corpus:
         raise SystemExit("Corpus is empty. Run `make corpus` first.")
-    return corpus, get_corpus_embeddings(corpus)
+    if as_of:
+        keep = [i for i, m in enumerate(corpus) if str(m.get("added_on") or "") <= as_of]
+        if not keep:
+            raise SystemExit(f"No film was in the corpus on {as_of}.")
+        corpus, embeddings = [corpus[i] for i in keep], embeddings[keep]
+        # The request path reads the corpus from these two per-process caches
+        # (both keyed on the file's mtime, which has not changed).
+        corpus_mod._RUNTIME_CACHE.update(corpus=corpus, embeddings=embeddings)
+        unified.corpus_bm25_stats()
+        unified._CORPUS_STATS_CACHE["stats"] = unified._bm25_stats(corpus)
+    return corpus, embeddings
+
+
+def _catalogue(corpus: list[dict[str, Any]], as_of: str | None) -> str:
+    return f"corpus {len(corpus)} films" + (f" as of {as_of}" if as_of else "")
 
 
 # ----------------------------------------------------------------------- pool
-def build_pool(weights: dict[str, float] | None = None) -> dict[str, list[dict[str, Any]]]:
+def build_pool(
+    weights: dict[str, float] | None = None, as_of: str | None = None
+) -> dict[str, list[dict[str, Any]]]:
     """Films to judge per mood: the union of several rankers' results.
 
     Rankers of different kinds are pooled on purpose (dense, blended, keyword
@@ -188,7 +212,7 @@ def build_pool(weights: dict[str, float] | None = None) -> dict[str, list[dict[s
     record of what today's ranker likes. The hand-written gold films are added
     for the moods that have them.
     """
-    corpus, embeddings = load_ranking_inputs()
+    corpus, embeddings = load_ranking_inputs(as_of)
     rankers = make_rankers()
     moods = load_moods()
     hand_gold = {case["mood"]: case["gold"] for case in gold_cases()}
@@ -216,7 +240,7 @@ def cmd_pool(args: argparse.Namespace) -> int:
     weights = json.loads(args.weights) if args.weights else None
     judged = load_judgments()
     out: dict[str, list[dict[str, Any]]] = {}
-    for mood, films in build_pool(weights).items():
+    for mood, films in build_pool(weights, args.as_of).items():
         todo = [f for f in films if str(f["imdb_id"]) not in judged.get(mood, {})]
         if todo:
             out[mood] = [
@@ -281,7 +305,7 @@ def cmd_score(args: argparse.Namespace) -> int:
     if not moods:
         print(f"No judgments in {JUDGMENTS_FILE}. Run `pool`, judge the films, then score.")
         return 1
-    corpus, embeddings = load_ranking_inputs()
+    corpus, embeddings = load_ranking_inputs(args.as_of)
     rankers = make_rankers()
 
     arms: dict[str, dict[str, dict[str, float]]] = {
@@ -306,7 +330,7 @@ def cmd_score(args: argparse.Namespace) -> int:
         )
 
     judged = sum(len(judgments[m]) for m in moods)
-    print(f"{len(moods)} moods, {judged} judged films, k={K}, corpus {len(corpus)} films\n")
+    print(f"{len(moods)} moods, {judged} judged films, k={K}, {_catalogue(corpus, args.as_of)}\n")
     print(f"  {'arm':<34}{'ndcg@6':>8}{'  95% CI':>20}{'fits@6':>9}{'square@6':>10}{'holes':>7}")
     print("  " + "-" * 86)
     for name, scores in arms.items():
@@ -419,7 +443,7 @@ def cmd_titles(args: argparse.Namespace) -> int:
     if not queries:
         print("No judged title queries.")
         return 1
-    corpus, embeddings = load_ranking_inputs()
+    corpus, embeddings = load_ranking_inputs(args.as_of)
     rankers = make_rankers()
     shipped = (tr.ENABLED, tr.USE_FILM_VECTOR, tr.FILM_SHARE, tr.KEYWORDS_FROM_FILM)
 
@@ -456,7 +480,10 @@ def cmd_titles(args: argparse.Namespace) -> int:
         tr.ENABLED, tr.USE_FILM_VECTOR, tr.FILM_SHARE, tr.KEYWORDS_FROM_FILM = shipped
 
     judged = sum(len(judgments[q]) for q in queries)
-    print(f"{len(queries)} title queries, {judged} judged films, k={K}\n")
+    print(
+        f"{len(queries)} title queries, {judged} judged films, k={K}, "
+        f"{_catalogue(corpus, args.as_of)}\n"
+    )
     print(f"  {'arm':<36}{'ndcg@6':>8}{'fits@6':>9}{'square@6':>10}{'holes':>7}")
     print("  " + "-" * 70)
     for name, scores in {**arms, **sweep}.items():
@@ -526,12 +553,16 @@ def cmd_nulls(args: argparse.Namespace) -> int:
     return 0
 
 
+AS_OF_HELP = "rank over the films in the corpus on this date (YYYY-MM-DD), not today's"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     pool = sub.add_parser("pool", help="write the films that still need judging")
     pool.add_argument("-o", "--output", default="eval/to_judge.json")
     pool.add_argument("--weights", help="JSON blend weights of a variant to add to the pool")
+    pool.add_argument("--as-of", help=AS_OF_HELP)
     pool.set_defaults(func=cmd_pool)
     score = sub.add_parser("score", help="score the rankers against the judgments")
     score.add_argument("--runs", type=int, default=5, help="noisy repetitions")
@@ -543,6 +574,7 @@ def main() -> int:
         default="moods",
         help="which queries to score (default: the 55 moods)",
     )
+    score.add_argument("--as-of", help=AS_OF_HELP)
     score.set_defaults(func=cmd_score)
     add = sub.add_parser("add", help="merge newly graded films into the judgments file")
     add.add_argument("files", nargs="+", help="JSON files of {query: [{imdb_id, grade}]}")
@@ -553,6 +585,7 @@ def main() -> int:
     titles.add_argument("--runs", type=int, default=5, help="noisy repetitions")
     titles.add_argument("--sweep", action="store_true", help="also vary the blend settings")
     titles.add_argument("--per-mood", action="store_true")
+    titles.add_argument("--as-of", help=AS_OF_HELP)
 
     nulls = sub.add_parser("nulls", help="retrieval confidence on queries with no answer")
     titles.set_defaults(func=cmd_titles)

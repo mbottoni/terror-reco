@@ -265,6 +265,8 @@ async def grow(args: argparse.Namespace) -> int:
             if why:
                 rejected_now[str(tmdb_id)] = {"title": title, "why": why}
                 continue
+            # The benchmark scores against the catalogue as of a date (--as-of).
+            record["added_on"] = today.isoformat()
             added.append(record)
             known_imdb.add(record["imdb_id"])
             try:
