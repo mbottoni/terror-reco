@@ -135,9 +135,8 @@ make grow        # the next 40 horror films the corpus lacks
 
 The same script runs daily in GitHub Actions; see [docs/corpus-growth.md](docs/corpus-growth.md).
 
-`make corpus` rebuilds the original 500-film base from TMDB and OMDb. It is resumable, but it
-writes out only the films in its own checkpoint, so run on the grown corpus it would drop the
-films `make grow` added. After changing corpus text, run `make eval-gate` as well: CI replays a
+`make corpus` rebuilds the original 500-film base from TMDB and OMDb. It is resumable, and it
+keeps the films `make grow` added. After changing corpus text, run `make eval-gate` as well: CI replays a
 frozen slice of the evaluation and will fail until that fixture is rebuilt.
 
 ### 4. Run the server
@@ -235,7 +234,7 @@ make lint        # Run ruff + black checks
 make typecheck   # Run mypy strict type checking
 make test        # Run pytest suite
 make grow        # Add the next 40 horror films the corpus lacks
-make corpus      # Rebuild the 500-film base corpus (resumable; see the warning above)
+make corpus      # Rebuild the 500-film base corpus (resumable; keeps films added by make grow)
 make corpus-validate  # Check the existing corpus against quality gates
 make eval        # Score the recommender against the hand-written gold set
 make eval-graded # Score against the graded judgments (55 moods)
