@@ -135,9 +135,23 @@ class Intent:
     years: tuple[int, int] | None = None
     extra_terms: tuple[str, ...] = ()  # appended to the keyword query
     people: tuple[str, ...] = ()  # directors, writers or cast named in the query
+    runtime: tuple[int, int] | None = None  # minutes, inclusive
+    rated: frozenset[str] = frozenset()  # certifications asked for ("PG-13")
+    not_rated: frozenset[str] = frozenset()  # certifications ruled out
+    # "english", "spanish", ...; "!english" for foreign, subtitled, not in English.
+    language: str | None = None
 
     def __bool__(self) -> bool:
-        return bool(self.want or self.avoid or self.years or self.people)
+        return bool(
+            self.want
+            or self.avoid
+            or self.years
+            or self.people
+            or self.runtime
+            or self.rated
+            or self.not_rated
+            or self.language
+        )
 
 
 def _tokens(query: str) -> list[str]:
@@ -145,8 +159,14 @@ def _tokens(query: str) -> list[str]:
     return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*|,", text)
 
 
-def _years(tokens: list[str]) -> tuple[tuple[int, int] | None, set[int]]:
-    """A decade named in the query, and the positions of its tokens."""
+_YEAR = re.compile(r"(19|20)\d\d")
+RECENT_YEARS = 5
+
+
+def _years(tokens: list[str], this_year: int) -> tuple[tuple[int, int] | None, set[int]]:
+    """The years a query states, inclusive, and the positions of the tokens
+    that said so: a decade, "after 2010", "before 1980", "2015 to 2019",
+    "from 2018", "recent"."""
     for i, tok in enumerate(tokens):
         start: int | None = None
         match = re.fullmatch(r"(19|20)?(\d)0s", tok)
@@ -161,6 +181,90 @@ def _years(tokens: list[str]) -> tuple[tuple[int, int] | None, set[int]]:
             start = _DECADE_WORDS[tok]
         if start is not None:
             return (start, start + 9), {i}
+    for i, tok in enumerate(tokens):
+        if tok in ("recent", "latest", "newest") or tokens[i : i + 2] == ["new", "releases"]:
+            return (this_year - RECENT_YEARS, 9999), {i}
+        if not _YEAR.fullmatch(tok):
+            continue
+        year, before = int(tok), tokens[i - 1] if i else ""
+        if before in ("after", "since", "post"):
+            return (year + (before == "after"), 9999), {i - 1, i}
+        if before in ("before", "pre", "until"):
+            return (0, year - (before != "until")), {i - 1, i}
+        if (
+            i + 2 < len(tokens)
+            and tokens[i + 1] in ("to", "and", "through")
+            and _YEAR.fullmatch(tokens[i + 2])
+        ):
+            return (year, int(tokens[i + 2])), {i, i + 1, i + 2}
+        return (year, year), {i}
+    return None, set()
+
+
+_MINUTES = {"minutes": 1, "minute": 1, "min": 1, "mins": 1, "hours": 60, "hour": 60, "hrs": 60}
+SHORT_FILM_MINUTES = 90
+
+
+def _runtime(tokens: list[str]) -> tuple[tuple[int, int] | None, set[int]]:
+    """A stated length: "under 90 minutes", "over two hours" in digits, "short"."""
+    for i, tok in enumerate(tokens):
+        if tok.isdigit() and i + 1 < len(tokens) and tokens[i + 1] in _MINUTES and i:
+            minutes = int(tok) * _MINUTES[tokens[i + 1]]
+            # "less than 90 minutes", "no longer than 2 hours": the word before "than".
+            lead = tokens[i - 2] if tokens[i - 1] == "than" and i > 1 else tokens[i - 1]
+            if lead in ("under", "below", "less", "shorter", "within", "max", "longer_no"):
+                return (0, minutes), {i - 1, i, i + 1}
+            if lead in ("over", "above", "longer", "least"):
+                return (minutes, 9999), {i - 1, i, i + 1}
+        # Not "short stories" or "short film": those are not about the running time.
+        if tok == "short" and (tokens[i + 1 : i + 2] or [""])[0] not in (
+            "story",
+            "stories",
+            "tale",
+            "tales",
+            "film",
+            "films",
+        ):
+            return (0, SHORT_FILM_MINUTES), {i}
+    return None, set()
+
+
+_CERTIFICATES = {"pg-13": "PG-13", "pg13": "PG-13", "pg": "PG", "nc-17": "NC-17", "r-rated": "R"}
+
+
+def _certificates(tokens: list[str]) -> dict[int, str]:
+    """Positions of a certification and which one: "PG-13", "R-rated", "rated R"."""
+    found = {i: _CERTIFICATES[tok] for i, tok in enumerate(tokens) if tok in _CERTIFICATES}
+    for i, tok in enumerate(tokens[:-1]):
+        if tok == "rated" and tokens[i + 1] == "r":
+            found[i + 1] = "R"
+    return found
+
+
+LANGUAGES = frozenset("""
+    english japanese spanish french italian german korean russian norwegian
+    mandarin cantonese danish arabic portuguese thai indonesian swedish polish
+    turkish persian hindi
+    """.split())
+_FOREIGN_WORDS = {"foreign", "subtitled", "subtitles", "non-english", "foreign-language"}
+
+
+def _language(tokens: list[str], negated: set[int]) -> tuple[str | None, set[int]]:
+    """The language a query asks for: "in Korean", "Spanish-language", and
+    "foreign", "subtitled" or "not in English" for anything but English."""
+    for i, tok in enumerate(tokens):
+        if tok in _FOREIGN_WORDS and i not in negated:
+            return "!english", {i}
+        name = tok.removesuffix("-language")
+        if name not in LANGUAGES:
+            continue
+        stated = (
+            tok.endswith("-language")
+            or tokens[i + 1 : i + 2] == ["language"]
+            or (i > 0 and tokens[i - 1] == "in")
+        )
+        if stated:
+            return ("!" if i in negated else "") + name, {i}
     return None, set()
 
 
@@ -250,6 +354,7 @@ def understand(
     tag_names: list[str],
     match_phrases: PhraseMatcher | None = None,
     known_people: frozenset[str] = frozenset(),
+    this_year: int | None = None,
 ) -> Intent:
     """Read *query* into an :class:`Intent`.
 
@@ -261,11 +366,22 @@ def understand(
     if not tokens or len(tokens) > 40:
         return Intent()
     known = {name.lower(): name for name in tag_names}
-    years, year_positions = _years(tokens)
+    years, year_positions = _years(tokens, this_year or date.today().year)
     negated = _negated_positions(tokens)
     people, people_positions = _people(tokens, known_people) if known_people else ((), set())
+    runtime, runtime_positions = _runtime(tokens)
+    certificates = _certificates(tokens)
+    language, language_positions = _language(tokens, negated)
     # A name is not also read for qualities: "Vincent Price" is not about price.
-    phrases = _phrases(tokens, year_positions | people_positions)
+    # Nor is a stated fact: "short" is a length, not a tag to guess at.
+    phrases = _phrases(
+        tokens,
+        year_positions
+        | people_positions
+        | runtime_positions
+        | set(certificates)
+        | language_positions,
+    )
 
     found: dict[str, tuple[float, bool]] = {}  # tag -> (weight, negated)
 
@@ -312,7 +428,17 @@ def understand(
         want.pop(tag, None)
 
     extra = tuple(PLACES[tok] for i, tok in enumerate(tokens) if tok in PLACES and i not in negated)
-    return Intent(want=want, avoid=frozenset(avoid), years=years, extra_terms=extra, people=people)
+    return Intent(
+        want=want,
+        avoid=frozenset(avoid),
+        years=years,
+        extra_terms=extra,
+        people=people,
+        runtime=runtime,
+        rated=frozenset(c for i, c in certificates.items() if i not in negated),
+        not_rated=frozenset(c for i, c in certificates.items() if i in negated),
+        language=language,
+    )
 
 
 def _resolved(phrase: str, known: dict[str, str]) -> bool:
@@ -328,28 +454,60 @@ def film_year(film: dict[str, Any]) -> int | None:
     return int(text) if text.isdigit() else None
 
 
+def _minutes(film: dict[str, Any]) -> int | None:
+    digits = str(film.get("runtime") or "").split(" ")[0]
+    return int(digits) if digits.isdigit() else None
+
+
+def _stated_facts(intent: Intent, film: dict[str, Any]) -> list[bool]:
+    """One entry per fact the query states about a film (its years, its
+    length, its certification, its language): whether this film satisfies it.
+    A film the corpus has no value for does not satisfy it."""
+    facts: list[bool] = []
+    if intent.years:
+        year = film_year(film)
+        facts.append(year is not None and intent.years[0] <= year <= intent.years[1])
+    if intent.runtime:
+        minutes = _minutes(film)
+        facts.append(minutes is not None and intent.runtime[0] <= minutes <= intent.runtime[1])
+    if intent.rated or intent.not_rated:
+        rated = str(film.get("rated") or "")
+        facts.append(
+            (rated in intent.rated) if intent.rated else bool(rated) and rated not in intent.not_rated
+        )
+    if intent.language:
+        # The first language listed is the one the film is mostly in.
+        spoken = [part.strip().lower() for part in str(film.get("language") or "").split(",")]
+        name = intent.language.lstrip("!")
+        facts.append(
+            bool(spoken[0]) and spoken[0] != name
+            if intent.language.startswith("!")
+            else name in spoken
+        )
+    return facts
+
+
 def aspect_scores(intent: Intent, films: list[dict[str, Any]]) -> tuple[list[float], list[bool]]:
     """For each film: how much of what the query wants it has (0 to 1), and
-    whether it breaks something the query states (an avoided tag, the decade).
+    whether it breaks something the query states (an avoided tag, the decade,
+    a length, a certification, a language, a person).
     """
-    total = sum(intent.want.values()) + (1.0 if intent.years else 0.0) + len(intent.people)
     coverage: list[float] = []
     violates: list[bool] = []
     for film in films:
         tags = {t.strip() for t in str(film.get("tags") or "").split(",") if t.strip()}
         got = sum(weight for tag, weight in intent.want.items() if tag in tags)
         broken = bool(tags & intent.avoid)
-        if intent.years:
-            year = film_year(film)
-            inside = year is not None and intent.years[0] <= year <= intent.years[1]
-            got += 1.0 if inside else 0.0
-            broken = broken or not inside
+        facts = _stated_facts(intent, film)
+        got += float(sum(facts))
+        broken = broken or not all(facts)
         if intent.people:
             credits = credited_people(film)
             named = sum(1 for person in intent.people if person in credits)
             got += float(named)
             # Naming someone states a fact about the film, like naming a decade.
             broken = broken or named == 0
+        total = sum(intent.want.values()) + len(facts) + len(intent.people)
         coverage.append(got / total if total else 0.0)
         violates.append(broken)
     return coverage, violates
