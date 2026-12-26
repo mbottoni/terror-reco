@@ -14,6 +14,7 @@ make test        # pytest -q
 make format      # ruff --fix + black, never fails
 make docker      # build + run container
 make grow        # add the next 40 horror films the corpus lacks
+make tag         # write out films with predicted tags, with the prompt for a proper tagging pass
 make corpus      # rebuild the 500-film base corpus (resumable; keeps films added by growth)
 make eval        # score against the hand-written gold set
 make eval-graded # score against the graded judgments (55 moods)
@@ -65,7 +66,7 @@ Three things about this pipeline are load-bearing:
 - **Sort by `vote_count.desc`, not `popularity.desc`.** TMDB popularity is a live trending metric — sorting by it makes the corpus non-reproducible and skews it modern.
 - **The eval gold set is force-seeded** (stage A), parsed out of `notebooks/1-evaluation.py` by AST so it can't drift. Without those ~112 titles in the corpus, every metric the notebook computes is measuring an empty intersection.
 
-**The catalogue grows by itself.** `scripts/grow_corpus.py` (`make grow`, and daily in `.github/workflows/grow-corpus.yml`) adds the next horror films the corpus lacks, alternating TMDB's most-voted and best-rated lists, within OMDb's free 1,000 requests a day (default budget 200 a run). Rules for inclusion and the 90-day memory of declined films are in `rejection_reason()` and `data/corpus_growth.json`. New films get **predicted** tags (`scripts/tag_predictor.py`, about 55% right on new films, listed under `predicted` in the tag file) until a proper pass replaces them. The workflow commits to `main` with the workflow token, which does not trigger CI, so it starts `ci.yml` itself (`workflow_dispatch`); `ci.yml` deploys on any event that is not a pull request. **A grown corpus invalidates benchmark comparisons until the new films are judged** (`make eval-pool`). See `docs/corpus-growth.md`.
+**The catalogue grows by itself.** `scripts/grow_corpus.py` (`make grow`, and daily in `.github/workflows/grow-corpus.yml`) adds the next horror films the corpus lacks, alternating TMDB's most-voted and best-rated lists, within OMDb's free 1,000 requests a day (default budget 200 a run). Rules for inclusion and the 90-day memory of declined films are in `rejection_reason()` and `data/corpus_growth.json`. New films get **predicted** tags (`scripts/tag_predictor.py`, about 55% right on new films, listed under `predicted` in the tag file) until a proper pass replaces them (`make tag`, then `scripts/tag_pass.py apply`; growth stops committing once predicted films outnumber the properly tagged ones). The workflow commits to `main` with the workflow token, which does not trigger CI, so it starts `ci.yml` itself (`workflow_dispatch`); `ci.yml` deploys on any event that is not a pull request. **A grown corpus invalidates benchmark comparisons until the new films are judged** (`make eval-pool`). See `docs/corpus-growth.md`.
 
 **`make corpus` keeps grown films.** `build_corpus.py` builds from its own checkpoint, which `grow_corpus.py` never writes to; `_merge_with_existing()` keeps every film on disk that the checkpoint lacks, and a test holds it to that. Use `make grow` to add films.
 

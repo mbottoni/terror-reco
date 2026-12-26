@@ -364,5 +364,16 @@
    "omdb_requests": 42,
    "corpus_size": 1290
   }
+ ],
+ "tag_passes": [
+  {
+   "on": "2026-12-26",
+   "films": 640,
+   "predicted_replaced": 640,
+   "predicted_tags": 2165,
+   "confirmed": 1222,
+   "share_confirmed": 0.564,
+   "still_predicted": 0
+  }
  ]
 }
