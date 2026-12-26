@@ -88,3 +88,33 @@ def test_the_api_seed_makes_results_reproducible(client: Any) -> None:
 def test_without_a_seed_the_api_still_returns_a_full_page(client: Any) -> None:
     body = client.get("/api/recommendations", params={"mood": "haunted house"}).json()
     assert body["count"] == 6
+
+
+class TestTheApiIsThePagesData:
+    """`/api/recommendations` once ran the weaker strategy, took no filters
+    and accepted any limit (#154). Both routes now share one ranking call."""
+
+    PARAMS = {"mood": "80s slasher, no gore", "seed": 3, "max_year": 1995, "limit": 4}
+
+    def test_same_films_as_the_page_for_the_same_seeded_request(self, client: Any) -> None:
+        body = client.get("/api/recommendations", params=self.PARAMS).json()
+        page = client.get("/recommend", params=self.PARAMS).text
+        assert body["strategy"] == "unified" and body["count"] == 4
+        assert all(film["imdb_id"] in page for film in body["results"])
+        assert all(int(film["year"]) <= 1995 for film in body["results"])
+        assert all("match_terms" in film for film in body["results"])
+
+    def test_a_named_film_is_reported(self, client: Any) -> None:
+        body = client.get("/api/recommendations", params={"mood": "like Hereditary"}).json()
+        assert body["named_films"] == ["Hereditary (2018)"]
+
+    @pytest.mark.parametrize("limit", [0, -1, 21, 5000])
+    def test_limit_is_bounded_like_the_pages(self, client: Any, limit: int) -> None:
+        response = client.get("/api/recommendations", params={"mood": "x", "limit": limit})
+        assert response.status_code == 422
+
+    def test_the_semantic_strategy_can_still_be_asked_for(self, client: Any) -> None:
+        body = client.get(
+            "/api/recommendations", params={"mood": "haunted house", "strategy": "semantic"}
+        ).json()
+        assert body["strategy"] == "semantic" and body["count"] == 6

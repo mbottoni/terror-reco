@@ -542,6 +542,90 @@ def _named_films(mood: str) -> list[str]:
         return []
 
 
+def _strategy_and_tilt(strategy: str | None, tilt: str | None) -> tuple[str, str | None]:
+    """The strategy a request gets: unknown values fall back to the default,
+    and a tilt needs the unified ranking, the only one with a popularity signal."""
+    default_strategy = "unified" if settings.USE_UNIFIED_RECOMMENDER else "semantic"
+    strategy_key = strategy if strategy in STRATEGY_LABELS else default_strategy
+    tilt = tilt if tilt in TILT_POPULARITY else None
+    return ("unified" if tilt else strategy_key), tilt
+
+
+async def _rank_films(
+    *,
+    mood: str,
+    strategy_key: str,
+    limit: int,
+    min_year: int | None,
+    max_year: int | None,
+    min_rating: float | None,
+    english: bool,
+    seed: int | None,
+    tilt: str | None,
+    taste: UserTaste,
+    just_seen: set[str],
+) -> list[dict[str, Any]]:
+    """The films for a search. The results page and ``/api/recommendations``
+    both call this, so the API is the page's data and cannot drift from it.
+
+    Both stages are CPU-bound (sbert forward pass + numpy) and do no I/O, so
+    they run in a worker thread; on the event loop they would block every
+    other request for the duration.
+    """
+    temperature = 0.0 if seed is not None else 1.0
+    if strategy_key != "unified":
+        semantic: list[dict[str, Any]] = await run_in_threadpool(
+            recommend_movies_advanced,
+            mood=mood,
+            limit=limit,
+            min_year=min_year,
+            max_year=max_year,
+            min_rating=min_rating,
+            english_only=english,
+            seed=seed,
+            temperature=temperature,
+            demote_ids=just_seen,
+        )
+        return semantic
+
+    # Full pipeline: corpus semantic search, then unified re-ranking with MMR.
+    pool = await run_in_threadpool(
+        recommend_movies_advanced,
+        mood=mood,
+        limit=max(limit * 10, 60),
+        min_year=min_year,
+        max_year=max_year,
+        min_rating=min_rating,
+        english_only=english,
+        seed=seed,
+        temperature=temperature,
+        keep_internal=True,  # preserves _embedding_row so unified reuses cached vectors
+    )
+    weights = dict(settings.UNIFIED_WEIGHTS) if settings.UNIFIED_WEIGHTS else None
+    if tilt:
+        weights = {**(weights or DEFAULT_WEIGHTS), "popularity": TILT_POPULARITY[tilt]}
+    if taste.taste_vector is not None:
+        # Blend the taste signal in without renormalising the others: it
+        # is an additive nudge, not a replacement for relevance.
+        weights = dict(weights or DEFAULT_WEIGHTS)
+        weights["taste"] = settings.PERSONALIZATION_TASTE_WEIGHT
+
+    unified: list[dict[str, Any]] = await run_in_threadpool(
+        recommend_unified_semantic,
+        mood=mood,
+        items=pool,
+        limit=limit,
+        diversity_lambda=settings.UNIFIED_DIVERSITY_LAMBDA,
+        weights=weights,
+        seed=seed,
+        temperature=temperature,
+        taste_vector=taste.taste_vector,
+        demote_ids=taste.demote_ids | just_seen,
+        use_cross_encoder=settings.UNIFIED_USE_CROSS_ENCODER,
+    )
+    return unified
+
+
 @app.get("/recommend", response_class=HTMLResponse)
 async def ui_recommendations(
     request: Request,
@@ -568,11 +652,7 @@ async def ui_recommendations(
     user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    default_strategy = "unified" if settings.USE_UNIFIED_RECOMMENDER else "semantic"
-    strategy_key = strategy if strategy in STRATEGY_LABELS else default_strategy
-    tilt = tilt if tilt in TILT_POPULARITY else None
-    if tilt:
-        strategy_key = "unified"  # the only ranking with a popularity signal
+    strategy_key, tilt = _strategy_and_tilt(strategy, tilt)
 
     # A shared link names the films themselves. A seed cannot do this job:
     # the set on screen is a random draw, possibly personalised, and replaying
@@ -585,59 +665,19 @@ async def ui_recommendations(
 
     if shared:
         movies = shared
-    elif strategy_key == "unified":
-        # Full pipeline: corpus semantic search → unified re-ranking with MMR
-        # Both stages below are CPU-bound (sbert forward pass + numpy) and do
-        # no I/O, so they run in a worker thread; on the event loop they would
-        # block every other request for the duration.
-        pool = await run_in_threadpool(
-            recommend_movies_advanced,
-            mood=mood,
-            limit=max(limit * 10, 60),
-            min_year=min_year,
-            max_year=max_year,
-            min_rating=min_rating,
-            english_only=bool(english),
-            seed=seed,
-            temperature=0.0 if seed is not None else 1.0,
-            keep_internal=True,  # preserves _embedding_row so unified reuses cached vectors
-        )
-        taste = _load_taste(db, user)
-        weights = dict(settings.UNIFIED_WEIGHTS) if settings.UNIFIED_WEIGHTS else None
-        if tilt:
-            weights = {**(weights or DEFAULT_WEIGHTS), "popularity": TILT_POPULARITY[tilt]}
-        if taste.taste_vector is not None:
-            # Blend the taste signal in without renormalising the others: it
-            # is an additive nudge, not a replacement for relevance.
-            weights = dict(weights or DEFAULT_WEIGHTS)
-            weights["taste"] = settings.PERSONALIZATION_TASTE_WEIGHT
-
-        movies = await run_in_threadpool(
-            recommend_unified_semantic,
-            mood=mood,
-            items=pool,
-            limit=limit,
-            diversity_lambda=settings.UNIFIED_DIVERSITY_LAMBDA,
-            weights=weights,
-            seed=seed,
-            temperature=0.0 if seed is not None else 1.0,
-            taste_vector=taste.taste_vector,
-            demote_ids=taste.demote_ids | just_seen,
-            use_cross_encoder=settings.UNIFIED_USE_CROSS_ENCODER,
-        )
     else:
-        # Corpus-based sentence-transformer semantic search
-        movies = await run_in_threadpool(
-            recommend_movies_advanced,
+        movies = await _rank_films(
             mood=mood,
+            strategy_key=strategy_key,
             limit=limit,
             min_year=min_year,
             max_year=max_year,
             min_rating=min_rating,
-            english_only=bool(english),
+            english=bool(english),
             seed=seed,
-            temperature=0.0 if seed is not None else 1.0,
-            demote_ids=just_seen,
+            tilt=tilt,
+            taste=_load_taste(db, user) if strategy_key == "unified" else UserTaste(),
+            just_seen=just_seen,
         )
 
     if movies and seed is None and not shared:
@@ -745,19 +785,32 @@ async def ui_recommendations(
 @app.get("/api/recommendations")
 async def api_recommendations(
     mood: str = Query(..., min_length=1),
-    limit: int = 6,
+    strategy: str | None = Query(default=None),
+    min_year: _Year | None = Query(default=None),
+    max_year: _Year | None = Query(default=None),
+    min_rating: _Rating | None = Query(default=None),
+    limit: int = Query(default=DEFAULT_RESULT_LIMIT, ge=1, le=20),
+    english: int | None = Query(default=None),
     seed: int | None = Query(default=None),
+    tilt: str | None = Query(default=None),
 ) -> dict[str, Any]:
+    """The results page's films as JSON: the same parameters, the same default
+    strategy and the same ranking call, without what belongs to a visitor
+    (personal taste, films already shown this session)."""
+    strategy_key, tilt = _strategy_and_tilt(strategy, tilt)
     try:
-        # Uses the same corpus pipeline as the UI.
-        movies = await run_in_threadpool(
-            recommend_movies_advanced,
+        movies = await _rank_films(
             mood=mood,
+            strategy_key=strategy_key,
             limit=limit,
+            min_year=min_year,
+            max_year=max_year,
+            min_rating=min_rating,
+            english=bool(english),
             seed=seed,
-            # As documented: a seed makes the result reproducible. Without
-            # this the seed only fixed the noise, it did not remove it.
-            temperature=0.0 if seed is not None else 1.0,
+            tilt=tilt,
+            taste=UserTaste(),
+            just_seen=set(),
         )
     except CorpusNotBuiltError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -766,7 +819,15 @@ async def api_recommendations(
     except Exception as exc:  # pragma: no cover
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    return {"mood": mood, "count": len(movies), "results": movies}
+    for movie in movies:
+        movie["match_terms"] = explain_match(mood, movie)
+    return {
+        "mood": mood,
+        "strategy": strategy_key,
+        "named_films": _named_films(mood),
+        "count": len(movies),
+        "results": movies,
+    }
 
 
 @app.get("/api/similar/{imdb_id}")
