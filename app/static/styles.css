@@ -270,8 +270,23 @@ button,select{cursor:pointer}
 /* ---- MOVIE CARD GRID ---- */
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:28px 18px}
 .card{position:relative;min-width:0;border-radius:var(--r);transition:transform .25s var(--ease)}
-.card[role="button"]{cursor:pointer}
-.card:focus-visible{outline:2px solid var(--red-hover);outline-offset:4px}
+/* The title opens the film; its ::after makes the whole card the target. */
+.card-open{display:inline;padding:0;font:inherit;color:inherit;text-align:left}
+.card-open::after{content:'';position:absolute;inset:0;border-radius:var(--r)}
+.card-open:focus-visible{outline:none}
+.card-open:focus-visible::after{outline:2px solid var(--red-hover);outline-offset:4px}
+/* Above that target: the controls on the poster and the chips under it. */
+.card-match{position:relative;z-index:1}
+.card-actions{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;gap:6px}
+.card-act{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text-2);transition:border-color .15s,color .15s,opacity .15s}
+.card-act:hover{color:var(--text)}
+.card-save.active{color:var(--gold)}
+.card-like:hover,.card-like.active{color:var(--green)}
+.card-dislike:hover,.card-dislike.active{color:var(--red-hover)}
+/* Rating shows on hover or focus, and stays once given. Always on touch. */
+.card-rate{opacity:0}
+.card:hover .card-rate,.card:focus-within .card-rate,.card-rate.active{opacity:1}
+@media(hover:none){.card-rate{opacity:1}}
 .card:hover{transform:translateY(-4px)}
 .card-media{position:relative;border-radius:var(--r);overflow:hidden;background:var(--surface-2);box-shadow:0 10px 30px rgba(0,0,0,.45);transition:box-shadow .25s}
 .card-media::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none;transition:box-shadow .2s}
@@ -294,9 +309,6 @@ button,select{cursor:pointer}
 .match-chip:hover{border-color:var(--red-line);color:#ffd0d0}
 .card-because{font-size:.75rem;color:var(--text-3);margin-top:8px;line-height:1.4}
 .card-because em{color:var(--text-2);font-style:normal;font-weight:600}
-.card-feedback-indicator{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;z-index:2;color:#fff}
-.card-feedback-indicator.liked{background:rgba(34,197,94,.9)}
-.card-feedback-indicator.disliked{background:rgba(229,56,59,.9)}
 .card-noscript-link{display:inline-block;margin-top:4px;font-size:.75rem;color:#f0a3a4;text-decoration:underline}
 .noscript-note{margin:12px 0;padding:10px 14px;border-radius:var(--r-sm);font-size:.8125rem;background:var(--red-tint);border:1px solid var(--red-line);color:#f0a3a4}
 

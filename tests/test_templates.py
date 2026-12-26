@@ -8,9 +8,11 @@ becomes user-influenced.
 
 from __future__ import annotations
 
+import html
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi.testclient import TestClient
@@ -133,11 +135,16 @@ class TestResultsAccessibility:
         assert resp.status_code == 200
         return resp.text
 
-    def test_cards_handle_keys_as_well_as_clicks(self, page: str) -> None:
+    def test_a_card_opens_from_a_real_button_with_no_control_nested_in_it(self, page: str) -> None:
+        """The card was role="button" with links inside it; the save and rate
+        controls could not have gone there. The title is the button now."""
         card = page[page.index('<li class="card"') :]
-        card = card[: card.index(">") + 1]
-        assert 'role="button"' in card and 'tabindex="0"' in card
-        assert "onkeydown=" in card, "a role=button card must respond to Enter/Space"
+        card = card[: card.index("</li>")]
+        assert "role=" not in card[: card.index(">")]
+        opener = card[card.index('<button type="button" class="card-open"') :]
+        opener = opener[: opener.index("</button>")]
+        assert 'aria-haspopup="dialog"' in opener and "onclick=" in opener
+        assert "<a " not in opener and opener.count("<button") == 1
 
     def test_modal_has_dialog_semantics(self, page: str) -> None:
         assert 'role="dialog"' in page
@@ -148,7 +155,6 @@ class TestResultsAccessibility:
     def test_modal_script_manages_focus(self, page: str) -> None:
         # Focus moves in on open, is trapped while open, and returns on close.
         for needle in (
-            "function cardKey",
             "_lastFocus.focus()",
             "e.key !== 'Tab'",
             "modal-dialog').focus()",
@@ -202,3 +208,77 @@ class TestPosterVariant:
         card = card[: card.index(">")]
         assert 'src="https://image.tmdb.org/t/p/w342/abc123.jpg"' in card
         assert "w500/abc123.jpg 500w" in card
+
+
+def _form(client: Any, path: str, **fields: str) -> Any:
+    """Post an auth form the way a browser would, with the page's own token."""
+    token = re.search(r'name="csrf" value="([^"]+)"', client.get(path).text)
+    assert token is not None
+    return client.post(path, data={**fields, "csrf": token.group(1)}, follow_redirects=False)
+
+
+def _register(client: Any, email: str) -> None:
+    _form(
+        client, "/auth/register", email=email, password="Passw0rd!x", confirm_password="Passw0rd!x"
+    )
+
+
+class TestCardActions:
+    """Saving and rating from the card, not only from the dialog (#147)."""
+
+    FILM = {"imdb_id": "tt0000001", "title": "The Film", "overview": "p", "keywords": "k"}
+
+    @pytest.fixture(autouse=True)
+    def _ranker(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import app.main as main_mod
+
+        monkeypatch.setattr(main_mod, "recommend_movies_advanced", lambda **kw: [dict(self.FILM)])
+
+    def _page(self, client: Any) -> str:
+        resp = client.get("/recommend", params={"mood": "anything", "strategy": "semantic"})
+        assert resp.status_code == 200
+        return str(resp.text)
+
+    def test_signed_out_the_control_is_a_sign_in_link_back_to_these_films(
+        self, client: Any
+    ) -> None:
+        page = self._page(client)
+        assert 'class="card-act card-rate' not in page
+        link = re.search(r'<a class="card-act card-save" href="([^"]+)"', page)
+        assert link is not None
+        target = html.unescape(link.group(1))
+        assert target.startswith("/auth/login?next=")
+        back = parse_qs(urlparse(target).query)["next"][0]
+        assert back.startswith("/recommend?") and "tt0000001" in back
+
+    def test_signed_in_each_card_has_save_like_and_dislike(self, client: Any) -> None:
+        _register(client, "a@example.com")
+        markup = self._page(client)
+        actions = markup[markup.index('<div class="card-actions" data-id="tt0000001">') :]
+        actions = actions[: actions.index("</div>")]
+        assert actions.count("<button") == 3
+        for name in ("card-save", "card-like", "card-dislike"):
+            assert name in actions
+        assert actions.count("aria-label=") == 3 and "Sign in" not in actions
+
+
+class TestSignInReturnsToTheResults:
+    BACK = "/recommend?mood=x&ids=tt0000001"
+
+    def _sign_in(self, client: Any, next_path: str) -> str:
+        _register(client, "b@example.com")
+        client.post("/auth/logout")
+        client.get("/auth/login", params={"next": next_path})
+        resp = _form(client, "/auth/login", email="b@example.com", password="Passw0rd!x")
+        assert resp.status_code == 303
+        return str(resp.headers["location"])
+
+    def test_back_to_the_results_page(self, client: Any) -> None:
+        assert self._sign_in(client, self.BACK) == self.BACK
+
+    @pytest.mark.parametrize(
+        "elsewhere",
+        ["https://evil.example/recommend?x", "//evil.example/recommend?x", "/account", "/\\evil"],
+    )
+    def test_never_anywhere_else(self, client: Any, elsewhere: str) -> None:
+        assert self._sign_in(client, elsewhere) == "/"
