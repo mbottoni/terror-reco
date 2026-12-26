@@ -668,3 +668,20 @@ On the 23 constraint queries:
 
 **What this does not show.** The two columns are not comparable with each other: the catalogue doubled in between and its new films are unjudged, so today's arms carry about 30 holes each, which score 0. The row that matters is the last: the two arms now agree. Deterministic numbers recorded before this date were taken on the narrower pool.
 
+## Does a poor tag match predict where the tag signal hurts? No (2026-12-26)
+
+Issue #141 proposed turning the tag weight down when no tag fits the query, on the hypothesis that the moods where the blend loses to plain semantic search are the ones with no fitting tag.
+
+**Measured** on the 55 moods, catalogue as of 2026-11-20 (650 films, one hole), deterministic unified arm. For each mood: *fit*, the best cosine between the query and any tag definition; and the *gain* from the tag signal, NDCG@6 with the shipped weights minus NDCG@6 with the tag weight moved to semantic (semantic .65, tags 0).
+
+| | |
+|---|---|
+| Mean NDCG@6 with the tag signal / without | 0.765 / 0.715 |
+| Moods the tag signal makes worse by more than 0.03 | 16 of 55 |
+| Correlation between fit and gain | 0.02 |
+| Best possible gate on fit (tags off below a threshold, chosen with hindsight) | +0.002, at 0.50, switching 3 moods |
+
+The losses are spread over the whole range of fit: "creature feature with a monster in the water" (fit 0.55, -0.24), "haunted house with dark secrets" (0.77, -0.19), "demonic possession and exorcism" (0.72, -0.17), "surreal nightmare logic, dreamlike" (0.87, -0.09). The two lowest-fit moods do lose ("deadly game where contestants die" 0.44, "evil clown" 0.46), but so few moods sit that low that a gate is worth nothing in the mean.
+
+**Closed as proposed.** Conditional on: fit measured as the best cosine over the vocabulary; the weight moved to semantic; this catalogue and these 55 moods; no noise. What it leaves open: why a mood with a well-fitting tag ("haunted house", "demonic possession") still loses. That points at which films carry the tag, not at the weight, and was not looked into here.
+
