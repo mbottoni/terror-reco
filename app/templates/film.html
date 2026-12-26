@@ -1,0 +1,146 @@
+{% extends "_base.html" %}
+
+{% block title %}{{ film.title }}{% if year %} ({{ year }}){% endif %} — TerrorReco{% endblock %}
+
+{% block og_title %}{{ film.title }}{% if year %} ({{ year }}){% endif %}{% endblock %}
+{% block og_description %}{{ (film.overview or "") | truncate(190, false, "…") }}{% endblock %}
+{% block og_image %}{% if film.poster_url | safe_url %}<meta property="og:image" content="{{ film.poster_url | poster_variant('w500') }}">
+<meta name="twitter:image" content="{{ film.poster_url | poster_variant('w500') }}">{% else %}{{ super() }}{% endif %}{% endblock %}
+
+{% block content %}
+{# The same parts as the dialog on a results page, and the same classes,
+   rendered on the server so the film has an address and needs no script. #}
+<div class="container page">
+  <article class="modal-layout film-page">
+    <div class="modal-poster-wrap">
+      {% if film.poster_url | safe_url and film.poster_url != 'N/A' %}
+      <img class="modal-poster" src="{{ film.poster_url | poster_variant('w500') }}" alt="Poster of {{ film.title }}">
+      {% else %}
+      <div class="modal-no-poster" aria-hidden="true">No poster</div>
+      {% endif %}
+    </div>
+    <div class="modal-info">
+      <h1 class="modal-title">{{ film.title }}</h1>
+
+      <div class="modal-badges">
+        {% if film.vote_average %}<span class="modal-badge rating-badge" title="IMDb rating">★ {{ film.vote_average }}</span>{% endif %}
+        {% if year %}<span class="modal-badge">{{ year }}</span>{% endif %}
+        {% if film.runtime and film.runtime != 'N/A' %}<span class="modal-badge">{{ film.runtime }}</span>{% endif %}
+        {% if film.rated and film.rated != 'N/A' %}<span class="modal-badge rated-badge">{{ film.rated }}</span>{% endif %}
+      </div>
+
+      <p class="modal-plot">{{ film.overview }}</p>
+
+      <div class="modal-meta-grid">
+        {% for label, value in [("Director", film.director), ("Cast", film.actors), ("Writer", film.writer), ("Genre", film.genre), ("Country", film.country), ("Language", film.language), ("Awards", film.awards), ("Part of", film.collection)] %}
+        {% if value and value != 'N/A' %}
+        <div class="modal-meta-item"><span class="meta-label">{{ label }}</span><span class="meta-value">{{ value }}</span></div>
+        {% endif %}
+        {% endfor %}
+      </div>
+
+      {% if tags %}
+      {# Written by an AI model from a fixed vocabulary; each one is a search. #}
+      <p class="card-match film-tags">
+        {% for tag in tags %}<a class="match-chip" href="/recommend?mood={{ tag | urlencode }}" title="Search for {{ tag }}">{{ tag }}</a>{% endfor %}
+      </p>
+      {% endif %}
+
+      {% if user %}
+      <div class="modal-feedback" id="film-feedback" data-id="{{ film.imdb_id }}" data-title="{{ film.title }}" data-poster="{{ film.poster_url or '' }}">
+        <span class="feedback-label">Rate this film</span>
+        <div class="feedback-btns">
+          <button type="button" class="fb-btn fb-like{{ ' active' if rating == 1 }}" data-rating="1" aria-pressed="{{ 'true' if rating == 1 else 'false' }}" title="Like" aria-label="Like"><span aria-hidden="true">&#9650;</span></button>
+          <button type="button" class="fb-btn fb-dislike{{ ' active' if rating == -1 }}" data-rating="-1" aria-pressed="{{ 'true' if rating == -1 else 'false' }}" title="Dislike" aria-label="Dislike"><span aria-hidden="true">&#9660;</span></button>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="modal-actions">
+        <a class="btn btn-primary" href="{{ like_url }}">Find films like this</a>
+        <a class="btn btn-imdb" rel="noopener" target="_blank" href="https://www.imdb.com/title/{{ film.imdb_id | urlencode }}/">View on IMDb</a>
+        {% if user %}
+        <button type="button" class="share-btn" id="film-save" aria-pressed="{{ 'true' if saved else 'false' }}">{{ "Saved ✓" if saved else "Save to watchlist" }}</button>
+        {% else %}
+        <a class="share-btn" href="/auth/login">Sign in to save or rate</a>
+        {% endif %}
+      </div>
+
+      {% if providers %}
+      <div class="modal-providers">
+        <h2 class="similar-heading">Where to watch ({{ providers.region }})</h2>
+        {% for kind, names in [("Stream", providers.stream), ("Rent", providers.rent), ("Buy", providers.buy)] %}
+        {% if names %}
+        <p class="provider-row"><span class="provider-kind">{{ kind }}</span>{% for name in names %}<span class="provider-chip">{{ name }}</span>{% endfor %}</p>
+        {% endif %}
+        {% endfor %}
+        {# Availability changes weekly and this is a snapshot, so say when it
+           was taken. TMDB requires the JustWatch credit wherever this is shown. #}
+        <p class="provider-note">As of {{ providers.as_of }}. Data by JustWatch, via TMDB.
+          {% if providers.link | safe_url %}<a href="{{ providers.link }}" target="_blank" rel="noopener">Check current availability</a>{% endif %}
+        </p>
+      </div>
+      {% endif %}
+
+      {% if similar %}
+      <div class="modal-similar">
+        <h2 class="similar-heading">More like this</h2>
+        <div class="similar-row">
+          {% for s in similar %}
+          <a class="similar-item" href="/film/{{ s.imdb_id | urlencode }}">
+            {% if s.poster_url | safe_url and s.poster_url != 'N/A' %}
+            <img src="{{ s.poster_url | poster_variant('w342') }}" alt="" loading="lazy" decoding="async">
+            {% else %}
+            <span class="similar-no-poster" aria-hidden="true">?</span>
+            {% endif %}
+            <span class="similar-title">{{ s.title }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </article>
+  <p class="public-list-credit">Film data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</div>
+
+{% if user %}
+<script>
+// Saving and rating, through the same endpoints the results page uses. The
+// film's fields are read from data attributes, never spliced into script.
+(function(){
+  var box = document.getElementById('film-feedback');
+  var film = {imdb_id: box.dataset.id, title: box.dataset.title, poster_url: box.dataset.poster};
+  function post(url, body){
+    return fetch(url, {
+      method: 'POST',
+      headers: csrfHeaders({'Content-Type': 'application/json'}),
+      body: JSON.stringify(body)
+    }).then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); });
+  }
+  box.querySelectorAll('.fb-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      post('/api/feedback', {imdb_id: film.imdb_id, title: film.title,
+                             rating: Number(btn.dataset.rating), mood: '', strategy: 'film-page'})
+        .then(function(data){
+          box.querySelectorAll('.fb-btn').forEach(function(b){
+            var on = Number(b.dataset.rating) === data.rating;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        }).catch(function(){});
+    });
+  });
+  var save = document.getElementById('film-save');
+  save.addEventListener('click', function(){
+    save.disabled = true;
+    post('/watchlist/toggle', film).then(function(data){
+      save.textContent = data.saved ? 'Saved \u2713' : 'Save to watchlist';
+      save.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
+    }).catch(function(){ save.textContent = 'Try again'; })
+      .then(function(){ save.disabled = false; });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

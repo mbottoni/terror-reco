@@ -520,6 +520,90 @@ def favicon() -> FileResponse:
     )
 
 
+@app.get("/film/{imdb_id}", response_class=HTMLResponse)
+async def film_page(
+    imdb_id: str,
+    request: Request,
+    region: str | None = Query(default=None, min_length=2, max_length=2),
+    user: User | None = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """One film: what the dialog on a results page shows, at an address of
+    its own. Read from the corpus and the providers snapshot; no network.
+    A film that is not in the corpus (or has left it) answers 404."""
+    from .services.providers import providers_for, region_from_accept_language
+
+    found = await run_in_threadpool(films_by_ids, [imdb_id])
+    if not found:
+        raise HTTPException(status_code=404, detail="No such film")
+    film = found[0]
+    chosen = (region or region_from_accept_language(request.headers.get("accept-language"))).upper()
+    year = str(film.get("year") or "")[:4]
+    rating, saved = 0, False
+    if user:
+        row = (
+            db.query(MovieFeedback.rating)
+            .filter(MovieFeedback.user_id == user.id, MovieFeedback.imdb_id == imdb_id)
+            .first()
+        )
+        rating = row.rating if row else 0
+        saved = (
+            db.query(WatchlistItem.id)
+            .filter(WatchlistItem.user_id == user.id, WatchlistItem.imdb_id == imdb_id)
+            .first()
+            is not None
+        )
+    return templates.TemplateResponse(
+        request,
+        "film.html",
+        {
+            "film": film,
+            "year": year,
+            "tags": [t.strip() for t in str(film.get("tags") or "").split(",") if t.strip()],
+            "providers": providers_for(imdb_id, chosen),
+            "similar": await run_in_threadpool(similar_movies, imdb_id=imdb_id, limit=6),
+            # The search the title detector reads as "films like this one".
+            "like_url": "/recommend?" + urlencode({"mood": f"like {film['title']} {year}".strip()}),
+            "rating": rating,
+            "saved": saved,
+            "user": user,
+        },
+    )
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+async def sitemap(request: Request) -> Response:
+    """The home page and every film page. Result pages are left out: they
+    are searches, and each is a random draw."""
+    from .services.corpus import get_corpus_and_embeddings
+
+    try:
+        corpus, _ = await run_in_threadpool(get_corpus_and_embeddings)
+    except CorpusNotBuiltError:
+        corpus = []
+    paths = ["/"] + [f"/film/{m['imdb_id']}" for m in corpus if m.get("imdb_id")]
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{public_url(request, path)}</loc></url>\n" for path in paths)
+        + "</urlset>\n"
+    )
+    return Response(
+        body, media_type="application/xml", headers={"Cache-Control": "public, max-age=86400"}
+    )
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots(request: Request) -> Response:
+    """Film pages are for search engines; searches and accounts are not."""
+    body = (
+        "User-agent: *\n"
+        "Disallow: /recommend\nDisallow: /api/\nDisallow: /auth/\nDisallow: /account\n"
+        f"Sitemap: {public_url(request, '/sitemap.xml')}\n"
+    )
+    return Response(body, media_type="text/plain")
+
+
 @app.get("/privacy", response_class=HTMLResponse)
 def privacy_page(request: Request, user: User | None = Depends(get_current_user)) -> HTMLResponse:
     """What the site stores and how to remove it. Google's OAuth consent

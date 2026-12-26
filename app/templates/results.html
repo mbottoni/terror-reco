@@ -106,8 +106,7 @@
            the film. This link is hidden when JS is available (the modal is
            nicer) but keeps the page usable when it is not. #}
         <noscript>
-          <a class="card-noscript-link" rel="noopener" target="_blank"
-             href="https://www.imdb.com/title/{{ m.imdb_id | urlencode }}/">View on IMDb</a>
+          <a class="card-noscript-link" href="/film/{{ m.imdb_id | urlencode }}">View this film</a>
         </noscript>
         <p class="card-meta">
           {% if m.year %}<span>{{ (m.year | string)[:4] }}</span>{% endif %}
@@ -525,7 +524,18 @@ function openDetail(idx){
   var poster = document.getElementById('modal-poster');
   var noPoster = document.getElementById('modal-no-poster');
 
-  document.getElementById('modal-title').textContent = m.title;
+  // The title links to the film's own page, which can be shared and opened
+  // without this dialog. Built as a node: the title is third-party text.
+  var titleEl = document.getElementById('modal-title');
+  titleEl.textContent = '';
+  if(isImdbId(m.imdb_id)){
+    var titleLink = document.createElement('a');
+    titleLink.href = '/film/' + m.imdb_id;
+    titleLink.textContent = m.title;
+    titleEl.appendChild(titleLink);
+  } else {
+    titleEl.textContent = m.title;
+  }
 
   if(safeUrl(m.poster_url) && m.poster_url !== 'N/A'){
     poster.src = safeUrl(m.poster_url);

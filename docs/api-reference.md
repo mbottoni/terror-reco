@@ -49,6 +49,14 @@ filter responsible. A filter field submitted blank counts as unset. When the
 query names a film, that film and the rest of its franchise are left out and
 the page says so.
 
+### `GET /film/{imdb_id}`
+
+One film: plot, credits, tags (each a link to a search), where to watch (`?region=XX`, else guessed from `Accept-Language`), six similar films, save and rate for a signed-in visitor, and a "Find films like this" search. Rendered from the corpus and the providers snapshot. `404` for a film that is not in the corpus.
+
+### `GET /sitemap.xml`, `GET /robots.txt`
+
+The sitemap lists the home page and every film page. `robots.txt` points to it and disallows `/recommend`, `/api/`, `/auth/` and `/account`.
+
 ### Accounts
 
 | Route | Purpose |

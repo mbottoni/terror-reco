@@ -63,7 +63,7 @@
         {% endif %}
       </div>
       <div class="card-body">
-        <h2 class="card-title">{{ item.title }}</h2>
+        <h2 class="card-title"><a href="/film/{{ item.imdb_id | urlencode }}">{{ item.title }}</a></h2>
         <p class="card-meta">
           <span>Saved {{ item.created_at.strftime('%b %d, %Y') if item.created_at else '' }}</span>
         </p>
