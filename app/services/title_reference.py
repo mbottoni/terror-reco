@@ -46,7 +46,14 @@ COMMON_WORD_TITLES = frozenset("""
     antichrist poltergeist nosferatu godzilla jigsaw apostle sinister insidious
     malignant repulsion annihilation peninsula overlord barbarian nope carrie
     christine stoker tusk slither tremors gremlins critters constantine
+    men wolf alone cursed pet chained
     """.split())
+
+# A phrase that describes this many films (it is a keyword or a tag of each)
+# is a mood when typed alone, even if a film is called that, or nearly:
+# "demons", "revenge", and "haunted house", which is one letter from "A
+# Haunted House". The catalogue grows by itself, so this cannot be a list.
+MOOD_PHRASE_MIN_FILMS = 10
 
 # Titles that are function words. Even after a cue they count only when typed
 # with a capital ("movies like It"), since "I like it gory" is not a reference.
@@ -184,6 +191,19 @@ def _match_at(
     return None
 
 
+def _films_described_as(phrase: str, corpus: list[dict[str, Any]]) -> int:
+    """How many films have *phrase* as one of their keywords or tags."""
+    return sum(
+        1
+        for movie in corpus
+        if any(
+            normalise(word) == phrase
+            for field in ("keywords", "tags")
+            for word in str(movie.get(field) or "").split(",")
+        )
+    )
+
+
 def _year_after(tokens: list[str], position: int) -> int | None:
     if position < len(tokens) and re.fullmatch(r"(19|20)\d\d", tokens[position]):
         return int(tokens[position])
@@ -221,8 +241,11 @@ def find_title_references(query: str, corpus: list[dict[str, Any]]) -> TitleRefe
     cued = any(core[: len(cue.split())] == cue.split() for cue in _CUES_BEFORE)
     whole = _match_at(core, 0, index, fuzzy=not cued) if core else None
     if whole and whole[0] == len(core):
-        single_common = len(core) == 1 and core[0] in COMMON_WORD_TITLES and year is None
-        if not single_common:
+        a_mood = year is None and (
+            (len(core) == 1 and core[0] in COMMON_WORD_TITLES)
+            or _films_described_as(" ".join(core), corpus) >= MOOD_PHRASE_MIN_FILMS
+        )
+        if not a_mood:
             row = _pick(whole[1], corpus, year)
             return _reference([row], corpus, "", query)
 
