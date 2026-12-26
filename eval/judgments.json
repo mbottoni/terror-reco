@@ -5,7 +5,7 @@
   "1": "defensible: fits in part, or fits a looser reading of the mood",
   "0": "does not fit"
  },
- "pool": "Union of: semantic top 12, unified top 12, keyword-only top 8, five noisy unified pages, and the hand-written gold films. Built by scripts/graded_eval.py pool. Extended on the same day with the films returned once keyword vectors were mixed in (239 more pairs, judged blind to which ranker returned them). Extended again with the films returned once descriptive tags were added (146 more pairs, judged from title and TMDB keywords without sight of the tags). Extended a third time with the films the production paths return with their randomness on, ten visits per mood (693 more pairs). Extended again on 2026-11-20 with the films returned once the tag signal joined the blend (132 pairs across 9 moods and 24 title queries, one blind pass). Extended on 2026-11-20 after the catalogue grew from 500 to 650 films: 199 pairs returned from the larger catalogue, two blind passes. On 2026-11-20, 23 'constraint' queries were added (facts, exclusions, several qualities at once): 488 pairs from the rankers of the day plus films found by plain field lookups, two blind passes with a literal rubric. Extended the same day with the 216 films returned once queries were read for qualities, exclusions and decades (two blind passes). Extended on 2026-12-26 after the catalogue grew from 650 to 1,330 films and the 640 predicted-tag films were tagged properly: 1,362 pairs across all 102 queries, pooled through the request path (issue #142), one blind pass by six agents each given a sixth of the queries, with credits, country and year shown for the constraint queries.",
+ "pool": "Union of: semantic top 12, unified top 12, keyword-only top 8, five noisy unified pages, and the hand-written gold films. Built by scripts/graded_eval.py pool. Extended on the same day with the films returned once keyword vectors were mixed in (239 more pairs, judged blind to which ranker returned them). Extended again with the films returned once descriptive tags were added (146 more pairs, judged from title and TMDB keywords without sight of the tags). Extended a third time with the films the production paths return with their randomness on, ten visits per mood (693 more pairs). Extended again on 2026-11-20 with the films returned once the tag signal joined the blend (132 pairs across 9 moods and 24 title queries, one blind pass). Extended on 2026-11-20 after the catalogue grew from 500 to 650 films: 199 pairs returned from the larger catalogue, two blind passes. On 2026-11-20, 23 'constraint' queries were added (facts, exclusions, several qualities at once): 488 pairs from the rankers of the day plus films found by plain field lookups, two blind passes with a literal rubric. Extended the same day with the 216 films returned once queries were read for qualities, exclusions and decades (two blind passes). Extended on 2026-12-26 after the catalogue grew from 650 to 1,330 films and the 640 predicted-tag films were tagged properly: 1,362 pairs across all 102 queries, pooled through the request path (issue #142), one blind pass by six agents each given a sixth of the queries, with credits, country and year shown for the constraint queries. On 2026-12-26, 8 'constraint' queries were added for facts the reader had not used (a year or range, 'recent', a length, a certification): 332 pairs from the rankers with and without the new reading plus the most-voted films that satisfy each stated fact, one blind pass with the literal rubric, with runtime and certification shown.",
  "judgments": {
   "slow-burn psychological dread": [
    {
@@ -27543,6 +27543,1682 @@
    {
     "imdb_id": "tt2404738",
     "title": "Witching & Bitching (2013)",
+    "grade": 0
+   }
+  ],
+  "zombie movies before 1980": [
+   {
+    "imdb_id": "tt0077402",
+    "title": "Dawn of the Dead (1978)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0036027",
+    "title": "I Walked with a Zombie (1943)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0063350",
+    "title": "Night of the Living Dead (1968)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0080057",
+    "title": "Zombie Flesh Eaters (1979)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0052077",
+    "title": "Plan 9 from Outer Space (1957)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt10548174",
+    "title": "28 Years Later (2025)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0103873",
+    "title": "Braindead (1992)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1278340",
+    "title": "Dead Snow (2009)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0457572",
+    "title": "Fido (2006)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1817771",
+    "title": "Freaks of Nature (2015)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0097390",
+    "title": "Fright Night Part 2 (1988)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt3775202",
+    "title": "I Am a Hero (2016)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0418819",
+    "title": "Land of the Dead (2005)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7390588",
+    "title": "Little Monsters (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0077914",
+    "title": "Martin (1978)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0091630",
+    "title": "Night of the Creeps (1986)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0100258",
+    "title": "Night of the Living Dead (1990)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7914416",
+    "title": "One Cut of the Dead (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0054167",
+    "title": "Peeping Tom (1960)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8850222",
+    "title": "Peninsula (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1374989",
+    "title": "Pride and Prejudice and Zombies (2016)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt3845670",
+    "title": "Seoul Station (2016)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0365748",
+    "title": "Shaun of the Dead (2004)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8695030",
+    "title": "The Dead Don't Die (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0072271",
+    "title": "The Texas Chain Saw Massacre (1974)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0816711",
+    "title": "World War Z (2013)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt11054164",
+    "title": "Yummy (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt35669009",
+    "title": "Ziam (2025)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt20672534",
+    "title": "Zom 100: Bucket List of the Dead (2023)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1156398",
+    "title": "Zombieland (2009)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1245112",
+    "title": "[REC]\u00b2 (2009)",
+    "grade": 0
+   }
+  ],
+  "horror from 2018": [
+   {
+    "imdb_id": "tt6644200",
+    "title": "A Quiet Place (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt2798920",
+    "title": "Annihilation (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt2737304",
+    "title": "Bird Box (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt8119752",
+    "title": "Gonjiam: Haunted Asylum (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1502407",
+    "title": "Halloween (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt7784604",
+    "title": "Hereditary (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt6998518",
+    "title": "Mandy (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt4530422",
+    "title": "Overlord (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1034415",
+    "title": "Suspiria (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt4003440",
+    "title": "The House That Jack Built (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt5814060",
+    "title": "The Nun (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt8361028",
+    "title": "Cam (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt7323600",
+    "title": "Hagazussa (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt5726086",
+    "title": "Insidious: The Last Key (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt5462326",
+    "title": "Mom and Dad (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt6081670",
+    "title": "Possum (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt5774450",
+    "title": "Summer of 84 (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt4357394",
+    "title": "Tau (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt4281724",
+    "title": "Terrifier (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt2548396",
+    "title": "The Cloverfield Paradox (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt5591666",
+    "title": "The Domestics (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt7945440",
+    "title": "The Lie (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt4779682",
+    "title": "The Meg (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt7608028",
+    "title": "The Open House (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1285009",
+    "title": "The Strangers: Prey at Night (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt4761916",
+    "title": "Unfriended: Dark Web (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt15791034",
+    "title": "Barbarian (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt11284280",
+    "title": "Cadaver (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1780798",
+    "title": "Clown (2014)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8004664",
+    "title": "Come Play (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt23172090",
+    "title": "Dust Bunny (2025)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0089175",
+    "title": "Fright Night (1985)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt3086442",
+    "title": "Goodnight Mommy (2015)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8155288",
+    "title": "Happy Death Day 2U (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0887261",
+    "title": "Hellraiser (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0068713",
+    "title": "Horror Express (1972)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0856288",
+    "title": "Inside (2007)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt4695012",
+    "title": "It Comes at Night (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8760708",
+    "title": "M3GAN (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7958736",
+    "title": "Ma (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt9224104",
+    "title": "Meg 2: The Trench (2023)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt13841850",
+    "title": "Men (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt9682428",
+    "title": "Night Swim (2024)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1029360",
+    "title": "Poltergeist (2015)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt6097798",
+    "title": "Radius (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt15474916",
+    "title": "Smile (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt27534307",
+    "title": "Speak No Evil (2024)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt15289240",
+    "title": "The Curse of Bridge Hollow (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt5225338",
+    "title": "The Eyes of My Mother (2016)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8305806",
+    "title": "The Wretched (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt11426232",
+    "title": "Totally Killer (2023)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt13560574",
+    "title": "X (2022)",
+    "grade": 0
+   }
+  ],
+  "recent slasher": [
+   {
+    "imdb_id": "tt9701940",
+    "title": "Fear Street: 1978 (2021)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt6566576",
+    "title": "Fear Street: 1994 (2021)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt10665338",
+    "title": "Halloween Kills (2021)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt32558992",
+    "title": "Heart Eyes (2025)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt4045450",
+    "title": "I Know What You Did Last Summer (2025)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt11245972",
+    "title": "Scream (2022)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt27047903",
+    "title": "Scream 7 (2026)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt17663992",
+    "title": "Scream VI (2023)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt14642626",
+    "title": "Sick (2022)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt10403420",
+    "title": "Terrifier 2 (2022)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt27911000",
+    "title": "Terrifier 3 (2024)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt11755740",
+    "title": "Texas Chainsaw Massacre (2022)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1448754",
+    "title": "Thanksgiving (2023)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt11426232",
+    "title": "Totally Killer (2023)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt13560574",
+    "title": "X (2022)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt30274401",
+    "title": "Five Nights at Freddy's 2 (2025)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt10665342",
+    "title": "Halloween Ends (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt14121726",
+    "title": "Jeepers Creepers: Reborn (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt22048412",
+    "title": "MaXXXine (2024)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt14857528",
+    "title": "Time Cut (2024)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt30955489",
+    "title": "Until Dawn (2025)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt19623240",
+    "title": "Winnie the Pooh: Blood and Honey (2023)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0437857",
+    "title": "Behind the Mask: The Rise of Leslie Vernon (2006)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0097162",
+    "title": "Dead Calm (1989)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt10919380",
+    "title": "Freaky (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0329101",
+    "title": "Freddy vs. Jason (2003)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0077651",
+    "title": "Halloween (1978)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1502407",
+    "title": "Halloween (2018)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0119345",
+    "title": "I Know What You Did Last Summer (1997)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0095379",
+    "title": "Intruder (1989)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0263488",
+    "title": "Jeepers Creepers (2001)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7390588",
+    "title": "Little Monsters (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0464196",
+    "title": "Severance (2006)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt4281724",
+    "title": "Terrifier (2018)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt3427252",
+    "title": "The Boogeyman (2023)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt2118624",
+    "title": "The Final Girls (2015)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0084719",
+    "title": "The New York Ripper (1982)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0120004",
+    "title": "The Relic (1997)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0242998",
+    "title": "Valentine (2001)",
+    "grade": 0
+   }
+  ],
+  "vampires after 2010": [
+   {
+    "imdb_id": "tt27489557",
+    "title": "Abigail (2024)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1438176",
+    "title": "Fright Night (2011)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt24216998",
+    "title": "Humanist Vampire Seeking Consenting Suicidal Person (2023)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt5040012",
+    "title": "Nosferatu (2024)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1714915",
+    "title": "Only Lovers Left Alive (2013)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt31193180",
+    "title": "Sinners (2025)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt3416742",
+    "title": "What We Do in the Shadows (2014)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1611224",
+    "title": "Abraham Lincoln: Vampire Hunter (2012)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt2309961",
+    "title": "Afflicted (2014)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt13314558",
+    "title": "Day Shift (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0829150",
+    "title": "Dracula Untold (2014)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt21113540",
+    "title": "El Conde (2023)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1817771",
+    "title": "Freaks of Nature (2015)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt10763820",
+    "title": "Night Teeth (2021)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0822847",
+    "title": "Priest (2011)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt11358390",
+    "title": "Renfield (2023)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1496025",
+    "title": "Underworld: Awakening (2012)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0389722",
+    "title": "30 Days of Night (2007)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0120611",
+    "title": "Blade (1998)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0187738",
+    "title": "Blade II (2002)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0051554",
+    "title": "Dracula (1958)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0219653",
+    "title": "Dracula 2000 (2000)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0089175",
+    "title": "Fright Night (1985)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0110148",
+    "title": "Interview with the Vampire (1994)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1228987",
+    "title": "Let Me In (2010)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0077914",
+    "title": "Martin (1978)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0093605",
+    "title": "Near Dark (1987)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0076590",
+    "title": "Rabid (1977)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0112288",
+    "title": "The Addiction (1995)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0090248",
+    "title": "Vampire Hunter D (1985)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0216651",
+    "title": "Vampire Hunter D: Bloodlust (2001)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0114825",
+    "title": "Vampire in Brooklyn (1995)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0120877",
+    "title": "Vampires (1998)",
+    "grade": 0
+   }
+  ],
+  "short horror under 90 minutes": [
+   {
+    "imdb_id": "tt0106308",
+    "title": "Army of Darkness (1992)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1060277",
+    "title": "Cloverfield (2008)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt2428170",
+    "title": "Creep (2014)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt4160708",
+    "title": "Don't Breathe (2016)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0856288",
+    "title": "Inside (2007)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1179904",
+    "title": "Paranormal Activity (2007)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt4281724",
+    "title": "Terrifier (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0185937",
+    "title": "The Blair Witch Project (1999)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0083907",
+    "title": "The Evil Dead (1982)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt2184339",
+    "title": "The Purge (2013)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1465522",
+    "title": "Tucker and Dale vs. Evil (2010)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt3416742",
+    "title": "What We Do in the Shadows (2014)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1156398",
+    "title": "Zombieland (2009)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1038988",
+    "title": "[REC] (2007)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0426459",
+    "title": "Feast (2005)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt19705884",
+    "title": "Good Boy (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1428538",
+    "title": "Hansel & Gretel: Witch Hunters (2013)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt3177316",
+    "title": "Honeymoon (2014)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt10303430",
+    "title": "Sightless (2020)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0061402",
+    "title": "The Big Shave (1967)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0020530",
+    "title": "Un Chien Andalou (1929)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0452702",
+    "title": "Vacancy (2007)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt6378710",
+    "title": "Villains (2019)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0290329",
+    "title": "Visitor Q (2001)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0455857",
+    "title": "When a Stranger Calls (2006)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt12877640",
+    "title": "A Classic Horror Story (2021)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0235198",
+    "title": "Audition (2000)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt9772374",
+    "title": "Bloody Hell (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8004664",
+    "title": "Come Play (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt23172090",
+    "title": "Dust Bunny (2025)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0309593",
+    "title": "Final Destination 2 (2003)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt10919380",
+    "title": "Freaky (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1582507",
+    "title": "House at the End of the Street (2012)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt13841850",
+    "title": "Men (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt9682428",
+    "title": "Night Swim (2024)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7914416",
+    "title": "One Cut of the Dead (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt10399608",
+    "title": "Piggy (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0387564",
+    "title": "Saw (2004)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0890870",
+    "title": "Saw IV (2007)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt27534307",
+    "title": "Speak No Evil (2024)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt11905962",
+    "title": "Sputnik (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1772264",
+    "title": "Stonehearst Asylum (2014)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0100740",
+    "title": "Tales from the Darkside: The Movie (1990)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt15289240",
+    "title": "The Curse of Bridge Hollow (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7945440",
+    "title": "The Lie (2018)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0105121",
+    "title": "The People Under the Stairs (1991)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt13109952",
+    "title": "The Trip (2021)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8305806",
+    "title": "The Wretched (2019)",
+    "grade": 0
+   }
+  ],
+  "a slow burn over 2 hours": [
+   {
+    "imdb_id": "tt4731136",
+    "title": "A Cure for Wellness (2017)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt6217306",
+    "title": "Apostle (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt2494362",
+    "title": "Bone Tomahawk (2015)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt7784604",
+    "title": "Hereditary (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt8772262",
+    "title": "Midsommar (2019)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0063522",
+    "title": "Rosemary's Baby (1968)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1034415",
+    "title": "Suspiria (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0142688",
+    "title": "The Ninth Gate (1999)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt5215952",
+    "title": "The Wailing (2016)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt27802490",
+    "title": "Exhuma (2024)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0460829",
+    "title": "Inland Empire (2006)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt27564844",
+    "title": "Iron Lung (2026)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0058279",
+    "title": "Kwaidan (1965)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1714915",
+    "title": "Only Lovers Left Alive (2013)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt31193180",
+    "title": "Sinners (2025)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt14138650",
+    "title": "The Pale Blue Eye (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt10691162",
+    "title": "Aftermath (2021)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1244658",
+    "title": "Burning Bright (2010)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0074258",
+    "title": "Burnt Offerings (1976)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt3860916",
+    "title": "Cargo (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1401113",
+    "title": "Dante's Inferno: An Animated Epic (2010)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0087262",
+    "title": "Firestarter (1984)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt2039338",
+    "title": "Flatliners (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt19403516",
+    "title": "Hallow Road (2025)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt3235888",
+    "title": "It Follows (2015)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1139797",
+    "title": "Let the Right One In (2008)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt5886440",
+    "title": "Marrowbone (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt14415204",
+    "title": "Never Let Go (2024)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt6574272",
+    "title": "Phoenix Forgotten (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0059646",
+    "title": "Repulsion (1965)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1977895",
+    "title": "Resolution (2013)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1612774",
+    "title": "Rubber (2010)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8372298",
+    "title": "Swallow (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1675192",
+    "title": "Take Shelter (2011)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0082118",
+    "title": "The Burning (1981)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8009906",
+    "title": "The Cleansing Hour (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0082377",
+    "title": "The Final Conflict (1981)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt9764362",
+    "title": "The Menu (2022)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt10059518",
+    "title": "Unhinged (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0416315",
+    "title": "Wolf Creek (2005)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt13560574",
+    "title": "X (2022)",
+    "grade": 0
+   }
+  ],
+  "PG-13 horror for teens": [
+   {
+    "imdb_id": "tt6644200",
+    "title": "A Quiet Place (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt8332922",
+    "title": "A Quiet Place Part II (2021)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt2372251",
+    "title": "Down a Dark Hall (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt5308322",
+    "title": "Happy Death Day (2017)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1582507",
+    "title": "House at the End of the Street (2012)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1591095",
+    "title": "Insidious (2011)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt21188080",
+    "title": "Lisa Frankenstein (2024)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt5598292",
+    "title": "Polaroid (2019)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0926129",
+    "title": "Prom Night (2008)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt3387520",
+    "title": "Scary Stories to Tell in the Dark (2019)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0475944",
+    "title": "The Covenant (2006)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt2118624",
+    "title": "The Final Girls (2015)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0298130",
+    "title": "The Ring (2002)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt5322012",
+    "title": "Wish Upon (2017)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1179933",
+    "title": "10 Cloverfield Lane (2016)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1060277",
+    "title": "Cloverfield (2008)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt15574270",
+    "title": "I Saw the TV Glow (2024)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt9682428",
+    "title": "Night Swim (2024)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt6574272",
+    "title": "Phoenix Forgotten (2017)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1029360",
+    "title": "Poltergeist (2015)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0286106",
+    "title": "Signs (2002)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt4972582",
+    "title": "Split (2017)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt15289240",
+    "title": "The Curse of Bridge Hollow (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0230600",
+    "title": "The Others (2001)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0167404",
+    "title": "The Sixth Sense (1999)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt5181830",
+    "title": "Wendell & Wild (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0816711",
+    "title": "World War Z (2013)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0109327",
+    "title": "Brainscan (1994)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt23172090",
+    "title": "Dust Bunny (2025)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt6566576",
+    "title": "Fear Street: 1994 (2021)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt10919380",
+    "title": "Freaky (2020)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0089175",
+    "title": "Fright Night (1985)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1525835",
+    "title": "Gantz (2010)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1051904",
+    "title": "Goosebumps (2015)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0119345",
+    "title": "I Know What You Did Last Summer (1997)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1396484",
+    "title": "It (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt2620590",
+    "title": "Leatherface (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7958736",
+    "title": "Ma (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt5462326",
+    "title": "Mom and Dad (2018)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0093624",
+    "title": "Night of the Demons (1988)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0178868",
+    "title": "Ring (1998)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt17663992",
+    "title": "Scream VI (2023)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1259521",
+    "title": "The Cabin in the Woods (2012)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1392170",
+    "title": "The Hunger Games (2012)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt7945440",
+    "title": "The Lie (2018)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8305806",
+    "title": "The Wretched (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt11426232",
+    "title": "Totally Killer (2023)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0862856",
+    "title": "Trick 'r Treat (2007)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0114852",
+    "title": "Village of the Damned (1995)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0435528",
+    "title": "Whisper (2007)",
+    "grade": 0
+   }
+  ],
+  "haunted house horror that is not R-rated": [
+   {
+    "imdb_id": "tt4267026",
+    "title": "Hell House LLC (2015)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0076162",
+    "title": "House (1977)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0051744",
+    "title": "House on Haunted Hill (1959)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt5059406",
+    "title": "I Am the Pretty Thing That Lives in the House (2016)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1591095",
+    "title": "Insidious (2011)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0084516",
+    "title": "Poltergeist (1982)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt11686490",
+    "title": "The Deep House (2021)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0391198",
+    "title": "The Grudge (2004)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0057129",
+    "title": "The Haunting (1963)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0171363",
+    "title": "The Haunting (1999)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0492044",
+    "title": "The Haunting in Connecticut (2009)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0230600",
+    "title": "The Others (2001)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1596365",
+    "title": "The Woman in Black (2012)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0161081",
+    "title": "What Lies Beneath (2000)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt1072748",
+    "title": "Winchester (2018)",
+    "grade": 2
+   },
+   {
+    "imdb_id": "tt0450385",
+    "title": "1408 (2007)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1935897",
+    "title": "Amityville: The Awakening (2017)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt3504048",
+    "title": "Housebound (2014)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt2226417",
+    "title": "Insidious: Chapter 2 (2013)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt5726086",
+    "title": "Insidious: The Last Key (2018)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt4361050",
+    "title": "Ouija: Origin of Evil (2016)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt1029360",
+    "title": "Poltergeist (2015)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt3387520",
+    "title": "Scary Stories to Tell in the Dark (2019)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt14550642",
+    "title": "The Cellar (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0433386",
+    "title": "The Grudge 2 (2006)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt11703050",
+    "title": "The House (2022)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt0082966",
+    "title": "The House by the Cemetery (1981)",
+    "grade": 1
+   },
+   {
+    "imdb_id": "tt2243537",
+    "title": "A Haunted House (2013)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1270761",
+    "title": "Don't Be Afraid of the Dark (2010)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt5294518",
+    "title": "Eli (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0091223",
+    "title": "House (1985)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0185371",
+    "title": "House on Haunted Hill (1999)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1396484",
+    "title": "It (2017)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0367913",
+    "title": "Ju-on: The Grudge 2 (2003)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt0384806",
+    "title": "The Amityville Horror (2005)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt1457767",
+    "title": "The Conjuring (2013)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt3612126",
+    "title": "The Grudge (2019)",
+    "grade": 0
+   },
+   {
+    "imdb_id": "tt8305806",
+    "title": "The Wretched (2019)",
     "grade": 0
    }
   ]

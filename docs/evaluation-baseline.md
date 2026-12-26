@@ -707,3 +707,29 @@ Holes: none for unified on either catalogue (0.4 at most). The deterministic arm
 - An AI model wrote the tags and an AI model graded the films, in one pass, with no person checking. About ten films from 2025 and 2026 were graded from the overview alone.
 - The blend weights were fitted on the 650-film catalogue and the narrower candidate pool (see the entry above), and were not re-fitted.
 
+## Reading years, length and certification from a query (2026-12-26)
+
+**The gap** (issue #145). The reader used a decade and nothing else of what the corpus knows about a film as a fact: "horror after 2010", "under 90 minutes" and "PG-13" were read as nothing.
+
+**What was added.** A year or range ("after 2010", "before 1980", "from 2018", "2010 to 2015", "recent" for the last five years), a length ("under 90 minutes", "over 2 hours", "short"), a certification ("PG-13", "rated R", "not R-rated"). Each is a stated fact like a decade: films that satisfy everything asked are added to the candidates, and a film that breaks one loses the violation penalty. A film with no value for the field counts as breaking it.
+
+**Measured.** Eight queries were added to the `constraint` group and 332 pairs graded first, with the literal rubric: the pages of the rankers with the new reading off and on, plus the twelve most-voted films satisfying each stated fact. Unified as served, five draws per query, 1,330 films, the switch `READ_FACTS` off against on:
+
+| | Off | On | Difference | Page judged a fit |
+|---|---|---|---|---|
+| 8 new fact queries | 0.177 | 0.648 | +0.472 [+0.370, +0.572] | 26% to 92% |
+| 23 earlier constraint queries | 0.781 | 0.781 | 0.000 | unchanged |
+| 55 moods | 0.775 | 0.775 | 0.000 | unchanged |
+
+All eight improved: "short horror under 90 minutes" 0.01 to 0.64, "horror from 2018" 0.02 to 0.67, "a slow burn over 2 hours" 0.00 to 0.58, "PG-13 horror for teens" 0.11 to 0.58, "recent slasher" 0.21 to 0.75. No hole on any arm. The pages of the 78 earlier queries are identical with the switch on or off, so the difference there is exactly zero and not an estimate.
+
+**What this does not show.**
+
+- I wrote the eight queries knowing what the rules would cover, as with the first 23. They show the rules work on phrasings like these. A phrasing the patterns miss ("two hours" in words, "no longer than 100 minutes", "family friendly rating") is ranked as before.
+- The literal rubric rewards exactly what the rule enforces: a film outside the stated years is graded 0 by the judge and penalised by the ranker. Much of the gain is that agreement, which is the point of the feature, but it is not evidence about taste.
+- 0.65 is well below the 0.78 of the earlier constraint queries. Satisfying the fact is not the same as being a good answer: 336 films are under 90 minutes, and which six are shown is left to the rest of the blend.
+- "Classic" is not read: no cut-off to agree on. "Short" is read as 90 minutes or less, set by hand.
+- 118 films have no certification and can never satisfy "PG-13" or "not R-rated".
+- **Language was built and then left out.** Read against the first language the corpus lists, "not in English" passed 14 English-language films and "French-language" passed 9 that are not in French: the field is a list of languages spoken, in no order (issue #165). The three language queries and their grades were dropped; those grades had been made against the same field and proved nothing.
+- An AI model graded the films, in one pass.
+
