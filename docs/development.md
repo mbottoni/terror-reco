@@ -59,8 +59,7 @@ make corpus-validate     # re-check the existing corpus against the quality gate
 
 `make grow` requires `TMDB_BEARER_TOKEN` and `OMDB_API_KEY`; see
 [corpus-growth.md](corpus-growth.md). `make corpus` rebuilds the original 500-film base and
-writes out only the films in its own checkpoint, so on the grown corpus it would drop the films
-added since. If the corpus file is missing, a search raises `CorpusNotBuiltError`: a build never
+keeps the films added since. If the corpus file is missing, a search raises `CorpusNotBuiltError`: a build never
 happens inside a user request.
 
 ### 5. (Optional) Pre-download the ML model
@@ -272,7 +271,7 @@ make typecheck   # Run mypy
 make ci          # Full CI: lint + typecheck + test
 make format      # Auto-fix linting issues
 make grow        # Add the next 40 horror films the corpus lacks
-make corpus      # Rebuild the 500-film base corpus (resumable; drops films added by make grow)
+make corpus      # Rebuild the 500-film base corpus (resumable; keeps films added by make grow)
 make corpus-validate  # Validate the existing corpus
 make eval        # Score the recommender against the hand-written gold set
 make eval-graded # Score against the graded judgments (55 moods)

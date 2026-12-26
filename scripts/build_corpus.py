@@ -232,6 +232,10 @@ def _merge_with_existing(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     Merging by imdb_id makes the write additive: the checkpoint can add films
     and fields, but never remove a value the corpus already had.
+
+    Films on disk that the checkpoint lacks are kept too. ``grow_corpus.py``
+    adds films without touching the checkpoint, so writing only the
+    checkpoint's films would drop everything growth added.
     """
     existing = {m.get("imdb_id"): m for m in load_corpus() if m.get("imdb_id")}
     if not existing:
@@ -250,7 +254,11 @@ def _merge_with_existing(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 restored += 1
     if restored:
         print(f"  merged {restored} field(s) preserved from the existing corpus")
-    return records
+    built = {record.get("imdb_id") for record in records}
+    kept = [m for imdb_id, m in existing.items() if imdb_id not in built]
+    if kept:
+        print(f"  kept {len(kept)} film(s) on disk that this build did not produce")
+    return records + kept
 
 
 async def refresh_keywords() -> int:
