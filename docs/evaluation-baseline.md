@@ -654,3 +654,17 @@ As served, five draws per query, the switch `QUERY_UNDERSTANDING` off against on
 - Exclusions depend on the tags being right. A gory film that nobody tagged *very gory* passes "no gore".
 - An AI model wrote the tags and graded the films.
 
+## The benchmark's deterministic arms now use the request path (2026-12-26)
+
+`graded_eval.py` built its deterministic arms from `semantic_search()` directly, so they skipped the pool widening that every visitor gets, and the per-mood table and `--compare` reported a ranker nobody is served (issue #142; the same mistake as the random draw found in #119). Every arm now goes through `recommend_movies_advanced()`; deterministic and as-served differ in randomness only. The "unified (noisy)" arm was the as-served arm under another name and is gone. `--per-mood` prints an as-served column.
+
+On the 23 constraint queries:
+
+| Arm | Before (650 films, 2026-11-20) | After (1,290 films, today) |
+|---|---|---|
+| unified (det.) | 0.574 | 0.667 |
+| unified, as served (n=5) | 0.801 | 0.650 |
+| det. to as served, paired | | -0.017 [-0.040, +0.003] |
+
+**What this does not show.** The two columns are not comparable with each other: the catalogue doubled in between and its new films are unjudged, so today's arms carry about 30 holes each, which score 0. The row that matters is the last: the two arms now agree. Deterministic numbers recorded before this date were taken on the narrower pool.
+
