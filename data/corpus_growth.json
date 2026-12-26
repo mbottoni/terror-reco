@@ -235,6 +235,41 @@
    "title": "The End?",
    "why": "under 5000 IMDb votes",
    "on": "2026-12-08"
+  },
+  "616584": {
+   "title": "K-12",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-26"
+  },
+  "1255833": {
+   "title": "Whalefall",
+   "why": "no IMDb rating",
+   "on": "2026-12-26"
+  },
+  "1507696": {
+   "title": "Apocalypse Z: New World",
+   "why": "no IMDb rating",
+   "on": "2026-12-26"
+  },
+  "14248": {
+   "title": "Igor",
+   "why": "listed as family",
+   "on": "2026-12-26"
+  },
+  "516850": {
+   "title": "The Mermaid: Lake of the Dead",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-26"
+  },
+  "739990": {
+   "title": "Nightbooks",
+   "why": "listed as family",
+   "on": "2026-12-26"
+  },
+  "599377": {
+   "title": "Lux Æterna",
+   "why": "shorter than 60 minutes",
+   "on": "2026-12-26"
   }
  },
  "runs": [
@@ -363,6 +398,13 @@
    "declined": 2,
    "omdb_requests": 42,
    "corpus_size": 1290
+  },
+  {
+   "on": "2026-12-26",
+   "added": 40,
+   "declined": 7,
+   "omdb_requests": 47,
+   "corpus_size": 1330
   }
  ],
  "tag_passes": [
