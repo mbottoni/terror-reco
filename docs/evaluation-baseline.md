@@ -677,7 +677,7 @@ Issue #141 proposed turning the tag weight down when no tag fits the query, on t
 | | |
 |---|---|
 | Mean NDCG@6 with the tag signal / without | 0.765 / 0.715 |
-| Moods the tag signal makes worse by more than 0.03 | 16 of 55 |
+| Moods the tag signal makes worse by more than 0.03 | 15 of 55 |
 | Correlation between fit and gain | 0.02 |
 | Best possible gate on fit (tags off below a threshold, chosen with hindsight) | +0.002, at 0.50, switching 3 moods |
 
