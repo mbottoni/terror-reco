@@ -58,7 +58,9 @@ One vector for a whole sentence cannot say that "campy fun with lots of blood" w
 |---|---|---|
 | Wanted qualities | "campy", "lots of blood" → *campy*, *very gory* | A phrase that is a tag's name, one of a short list of plain-English aliases, or close to a tag's name in embedding space |
 | Excluded qualities | "no gore", "not a comedy", "sad more than scary" | The same, inside a negation. The opposite tag is wanted where one exists ("no gore" wants *little to no gore*) |
-| A decade | "the 80s", "1930s", "the eighties" | Pattern |
+| Years | "the 80s", "the eighties", "after 2010", "before 1980", "from 2018", "2010 to 2015", "recent" (the last five years) | Pattern. "Classic" is not read: there is no agreed cut-off |
+| Length | "under 90 minutes", "over 2 hours", "short" (90 minutes or less) | Pattern, against `runtime` |
+| Certification | "PG-13", "rated R", "not R-rated" (which also rules out NC-17) | Pattern, against `rated` |
 | People | "John Carpenter", "Vincent Price" | A full name found in the corpus's own director, writer and cast credits |
 | Places | "Korean" also searches "Korea" | A short table |
 
@@ -66,7 +68,7 @@ The unified strategy then uses it three ways:
 
 - **Candidates.** Besides the 60 nearest by meaning, the pool gets the best keyword matches (over a text that now includes director, writer, cast, country and language) and the films that satisfy everything the query asks for. A search by meaning cannot retrieve on a fact that is not in the embedded text.
 - **The tag signal** becomes half "how much of what was asked does this film have" and half the best single tag.
-- **Violations.** A film from the wrong decade, without the named person, or with an excluded quality has 0.35 taken off its score. It is moved down, not removed, so a page still fills when little fits.
+- **Violations.** A film outside the stated years, length or certification, without the named person, or with an excluded quality has 0.35 taken off its score. A film the corpus has no value for (118 have no certification) counts as not satisfying the fact. It is moved down, not removed, so a page still fills when little fits.
 
 It is rule-based on purpose: nothing calls a model at search time beyond the embedder already in use, and every rule can be read. What it does not understand it ignores, and the query is ranked as before.
 

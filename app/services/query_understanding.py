@@ -28,6 +28,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 # How close (cosine) a phrase must be to a tag's name to count as asking for it.
@@ -138,8 +139,6 @@ class Intent:
     runtime: tuple[int, int] | None = None  # minutes, inclusive
     rated: frozenset[str] = frozenset()  # certifications asked for ("PG-13")
     not_rated: frozenset[str] = frozenset()  # certifications ruled out
-    # "english", "spanish", ...; "!english" for foreign, subtitled, not in English.
-    language: str | None = None
 
     def __bool__(self) -> bool:
         return bool(
@@ -150,7 +149,6 @@ class Intent:
             or self.runtime
             or self.rated
             or self.not_rated
-            or self.language
         )
 
 
@@ -159,6 +157,9 @@ def _tokens(query: str) -> list[str]:
     return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*|,", text)
 
 
+# Off: only decades, people, tags and exclusions are read, as before years,
+# lengths and certifications were. Exists for the benchmark.
+READ_FACTS = True
 _YEAR = re.compile(r"(19|20)\d\d")
 RECENT_YEARS = 5
 
@@ -181,6 +182,8 @@ def _years(tokens: list[str], this_year: int) -> tuple[tuple[int, int] | None, s
             start = _DECADE_WORDS[tok]
         if start is not None:
             return (start, start + 9), {i}
+    if not READ_FACTS:
+        return None, set()
     for i, tok in enumerate(tokens):
         if tok in ("recent", "latest", "newest") or tokens[i : i + 2] == ["new", "releases"]:
             return (this_year - RECENT_YEARS, 9999), {i}
@@ -203,6 +206,7 @@ def _years(tokens: list[str], this_year: int) -> tuple[tuple[int, int] | None, s
 
 _MINUTES = {"minutes": 1, "minute": 1, "min": 1, "mins": 1, "hours": 60, "hour": 60, "hrs": 60}
 SHORT_FILM_MINUTES = 90
+_SHORT_THINGS = {"story", "stories", "tale", "tales", "film", "films"}
 
 
 def _runtime(tokens: list[str]) -> tuple[tuple[int, int] | None, set[int]]:
@@ -212,19 +216,12 @@ def _runtime(tokens: list[str]) -> tuple[tuple[int, int] | None, set[int]]:
             minutes = int(tok) * _MINUTES[tokens[i + 1]]
             # "less than 90 minutes", "no longer than 2 hours": the word before "than".
             lead = tokens[i - 2] if tokens[i - 1] == "than" and i > 1 else tokens[i - 1]
-            if lead in ("under", "below", "less", "shorter", "within", "max", "longer_no"):
+            if lead in ("under", "below", "less", "shorter", "within", "max"):
                 return (0, minutes), {i - 1, i, i + 1}
             if lead in ("over", "above", "longer", "least"):
                 return (minutes, 9999), {i - 1, i, i + 1}
-        # Not "short stories" or "short film": those are not about the running time.
-        if tok == "short" and (tokens[i + 1 : i + 2] or [""])[0] not in (
-            "story",
-            "stories",
-            "tale",
-            "tales",
-            "film",
-            "films",
-        ):
+        # Not "short scary stories" or "short film": those are not about the running time.
+        if tok == "short" and not _SHORT_THINGS & set(tokens[i + 1 : i + 3]):
             return (0, SHORT_FILM_MINUTES), {i}
     return None, set()
 
@@ -239,33 +236,6 @@ def _certificates(tokens: list[str]) -> dict[int, str]:
         if tok == "rated" and tokens[i + 1] == "r":
             found[i + 1] = "R"
     return found
-
-
-LANGUAGES = frozenset("""
-    english japanese spanish french italian german korean russian norwegian
-    mandarin cantonese danish arabic portuguese thai indonesian swedish polish
-    turkish persian hindi
-    """.split())
-_FOREIGN_WORDS = {"foreign", "subtitled", "subtitles", "non-english", "foreign-language"}
-
-
-def _language(tokens: list[str], negated: set[int]) -> tuple[str | None, set[int]]:
-    """The language a query asks for: "in Korean", "Spanish-language", and
-    "foreign", "subtitled" or "not in English" for anything but English."""
-    for i, tok in enumerate(tokens):
-        if tok in _FOREIGN_WORDS and i not in negated:
-            return "!english", {i}
-        name = tok.removesuffix("-language")
-        if name not in LANGUAGES:
-            continue
-        stated = (
-            tok.endswith("-language")
-            or tokens[i + 1 : i + 2] == ["language"]
-            or (i > 0 and tokens[i - 1] == "in")
-        )
-        if stated:
-            return ("!" if i in negated else "") + name, {i}
-    return None, set()
 
 
 def _negated_positions(tokens: list[str]) -> set[int]:
@@ -369,18 +339,12 @@ def understand(
     years, year_positions = _years(tokens, this_year or date.today().year)
     negated = _negated_positions(tokens)
     people, people_positions = _people(tokens, known_people) if known_people else ((), set())
-    runtime, runtime_positions = _runtime(tokens)
-    certificates = _certificates(tokens)
-    language, language_positions = _language(tokens, negated)
+    runtime, runtime_positions = _runtime(tokens) if READ_FACTS else (None, set())
+    certificates = _certificates(tokens) if READ_FACTS else {}
     # A name is not also read for qualities: "Vincent Price" is not about price.
     # Nor is a stated fact: "short" is a length, not a tag to guess at.
     phrases = _phrases(
-        tokens,
-        year_positions
-        | people_positions
-        | runtime_positions
-        | set(certificates)
-        | language_positions,
+        tokens, year_positions | people_positions | runtime_positions | set(certificates)
     )
 
     found: dict[str, tuple[float, bool]] = {}  # tag -> (weight, negated)
@@ -437,7 +401,6 @@ def understand(
         runtime=runtime,
         rated=frozenset(c for i, c in certificates.items() if i not in negated),
         not_rated=frozenset(c for i, c in certificates.items() if i in negated),
-        language=language,
     )
 
 
@@ -461,7 +424,7 @@ def _minutes(film: dict[str, Any]) -> int | None:
 
 def _stated_facts(intent: Intent, film: dict[str, Any]) -> list[bool]:
     """One entry per fact the query states about a film (its years, its
-    length, its certification, its language): whether this film satisfies it.
+    length, its certification): whether this film satisfies it.
     A film the corpus has no value for does not satisfy it."""
     facts: list[bool] = []
     if intent.years:
@@ -472,17 +435,10 @@ def _stated_facts(intent: Intent, film: dict[str, Any]) -> list[bool]:
         facts.append(minutes is not None and intent.runtime[0] <= minutes <= intent.runtime[1])
     if intent.rated or intent.not_rated:
         rated = str(film.get("rated") or "")
+        # "Not R-rated" asks for something milder, so it rules out NC-17 as well.
+        barred = intent.not_rated | ({"NC-17"} if "R" in intent.not_rated else set())
         facts.append(
-            (rated in intent.rated) if intent.rated else bool(rated) and rated not in intent.not_rated
-        )
-    if intent.language:
-        # The first language listed is the one the film is mostly in.
-        spoken = [part.strip().lower() for part in str(film.get("language") or "").split(",")]
-        name = intent.language.lstrip("!")
-        facts.append(
-            bool(spoken[0]) and spoken[0] != name
-            if intent.language.startswith("!")
-            else name in spoken
+            (rated in intent.rated) if intent.rated else bool(rated) and rated not in barred
         )
     return facts
 
@@ -490,7 +446,7 @@ def _stated_facts(intent: Intent, film: dict[str, Any]) -> list[bool]:
 def aspect_scores(intent: Intent, films: list[dict[str, Any]]) -> tuple[list[float], list[bool]]:
     """For each film: how much of what the query wants it has (0 to 1), and
     whether it breaks something the query states (an avoided tag, the decade,
-    a length, a certification, a language, a person).
+    a length, a certification, a person).
     """
     coverage: list[float] = []
     violates: list[bool] = []

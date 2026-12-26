@@ -207,3 +207,68 @@ class TestInTheRanker:
     def test_switched_off_it_reads_nothing(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(ur, "QUERY_UNDERSTANDING", False)
         assert not ur.query_intent("80s slasher")
+
+
+class TestStatedFacts:
+    """Years, length and certification: facts the corpus holds (#145)."""
+
+    @pytest.mark.parametrize(
+        ("query", "years"),
+        [
+            ("horror after 2010", (2011, 9999)),
+            ("zombies before 1980", (0, 1979)),
+            ("horror from 2018", (2018, 2018)),
+            ("found footage 2010 to 2015", (2010, 2015)),
+            ("recent slasher", (2021, 9999)),
+            ("new releases", (2021, 9999)),
+            ("horror from the 2000s", (2000, 2009)),  # a decade, as before
+            ("classic horror", None),  # no agreed cut-off: left to the search
+        ],
+    )
+    def test_years(self, query: str, years: tuple[int, int] | None) -> None:
+        assert understand(query, TAGS, this_year=2026).years == years
+
+    @pytest.mark.parametrize(
+        ("query", "runtime"),
+        [
+            ("short horror under 90 minutes", (0, 90)),
+            ("less than 100 minutes", (0, 100)),
+            ("a slow burn over 2 hours", (120, 9999)),
+            ("something short", (0, 90)),
+            ("anthology of short scary stories", None),
+            ("a short film about ghosts", None),
+        ],
+    )
+    def test_runtime(self, query: str, runtime: tuple[int, int] | None) -> None:
+        assert read(query).runtime == runtime
+
+    def test_certification_asked_for_and_ruled_out(self) -> None:
+        assert read("PG-13 horror for teens").rated == {"PG-13"}
+        assert read("something rated R").rated == {"R"}
+        ruled_out = read("ghosts but not R-rated")
+        assert ruled_out.not_rated == {"R"} and not ruled_out.rated
+
+    def test_a_fact_is_not_also_read_as_a_quality(self) -> None:
+        assert read("short zombies").want == {"zombies": 1.0}
+
+    def test_films_are_held_to_every_stated_fact(self) -> None:
+        films = [
+            {"year": "2019", "runtime": "85 min", "rated": "PG-13", "language": "English"},
+            {"year": "2019", "runtime": "125 min", "rated": "R", "language": "Korean, English"},
+            {"year": "1975", "runtime": None, "rated": None, "language": None},
+        ]
+
+        def broken(query: str) -> list[bool]:
+            return aspect_scores(understand(query, TAGS, this_year=2026), films)[1]
+
+        assert broken("horror after 2010") == [False, False, True]
+        assert broken("under 90 minutes") == [False, True, True]  # unknown length does not pass
+        assert broken("PG-13 horror") == [False, True, True]
+        assert broken("not R-rated") == [False, True, True]
+
+    def test_the_switch_restores_the_old_reading(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import app.services.query_understanding as qu
+
+        monkeypatch.setattr(qu, "READ_FACTS", False)
+        assert not read("short PG-13 horror after 2010")
+        assert read("horror from the 2000s").years == (2000, 2009)

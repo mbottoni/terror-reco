@@ -147,7 +147,7 @@ search with "films like X".
 
 ### `app/services/query_understanding.py`: reading the query
 
-Rule-based. Picks out wanted and excluded tags, a decade, and people named in
+Rule-based. Picks out wanted and excluded tags, years, a length, a certification, and people named in
 full, which the unified strategy uses to widen its candidate pool, to score
 tag coverage and to penalise violations. Anything it does not recognise is
 ignored.
