@@ -43,10 +43,9 @@ class AppSettings(BaseSettings):
     UNIFIED_USE_CROSS_ENCODER: bool = Field(default=False)
     UNIFIED_DIVERSITY_LAMBDA: float = Field(default=0.7)
     # Blend weights as a JSON object, e.g.
-    #   UNIFIED_WEIGHTS='{"semantic": 0.45, "keyword": 0.2, "popularity": 0.25, "recency": 0.1}'
-    # Unset uses DEFAULT_WEIGHTS. A grid search over 77 combinations beat the
-    # default by only +0.0127 NDCG, which is inside the pipeline's own noise,
-    # so the default is deliberately left alone -- see scripts/tune_weights.py.
+    #   UNIFIED_WEIGHTS='{"tags": 0.35, "semantic": 0.3, "keyword": 0.25, "popularity": 0.1}'
+    # Unset uses DEFAULT_WEIGHTS (unified_recommender.py), which were fitted
+    # on the graded judgments; a signal left out keeps its default weight.
     UNIFIED_WEIGHTS: dict[str, float] | None = Field(default=None)
 
     # Personalisation from like/dislike feedback
