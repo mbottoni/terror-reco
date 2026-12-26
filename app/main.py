@@ -41,11 +41,13 @@ from .security import poster_variant, require_csrf, safe_url, session_csrf_token
 from .services.corpus import CorpusNotBuiltError
 from .services.personalization import UserTaste, explain_by_liked_films, load_user_taste
 from .services.recommender import (
+    MAX_SHARED_FILMS,
     explain_match,
     films_by_ids,
     films_without_each_filter,
     recommend_movies_advanced,
     similar_movies,
+    with_their_franchises,
 )
 from .services.unified_recommender import DEFAULT_WEIGHTS, recommend_unified_semantic
 from .settings import get_settings
@@ -649,6 +651,11 @@ async def ui_recommendations(
         max_length=400,
         description="comma-separated IMDb ids: show exactly these films (shared links)",
     ),
+    after: str | None = Query(
+        default=None,
+        max_length=400,
+        description="comma-separated IMDb ids already on screen: keep them and add the next films",
+    ),
     user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
@@ -663,13 +670,24 @@ async def ui_recommendations(
     # to a seeded request, which must stay reproducible.
     just_seen = recently_shown(request, mood) if seed is None and not shared else set()
 
+    # "Show more": the films already on screen stay, in their order, and the
+    # ranking is asked for the next ones. They are named in the link because
+    # the page is a random draw; a second request could not reproduce it.
+    kept = await run_in_threadpool(films_by_ids, after.split(",")) if after and not shared else []
+    wanted = min(limit, MAX_SHARED_FILMS - len(kept))
+    fresh: list[dict[str, Any]] = []
+
     if shared:
         movies = shared
+    elif wanted <= 0:
+        movies = kept
     else:
-        movies = await _rank_films(
+        # Not those films again, nor another entry of a franchise among them.
+        off_page = await run_in_threadpool(with_their_franchises, kept) if kept else set()
+        fresh = await _rank_films(
             mood=mood,
             strategy_key=strategy_key,
-            limit=limit,
+            limit=wanted,
             min_year=min_year,
             max_year=max_year,
             min_rating=min_rating,
@@ -677,8 +695,11 @@ async def ui_recommendations(
             seed=seed,
             tilt=tilt,
             taste=_load_taste(db, user) if strategy_key == "unified" else UserTaste(),
-            just_seen=just_seen,
+            just_seen=just_seen | off_page,
         )
+        # Demoted films still fill a page when little else fits; here they must not.
+        fresh = [m for m in fresh if str(m.get("imdb_id") or "") not in off_page]
+        movies = kept + fresh
 
     if movies and seed is None and not shared:
         remember_shown(request, mood, movies)
@@ -722,7 +743,8 @@ async def ui_recommendations(
 
     # Save history if logged in. Opening someone's shared set is not a search
     # the viewer made, so it is not recorded as one.
-    if user and not shared:
+    # Nor is asking for more of the same search a new one.
+    if user and not shared and not kept:
         save_history(db, user.id, mood, strategy_key, movies)
     # Load existing feedback for this user so the UI can show active states
     user_feedback: dict[str, int] = {}
@@ -741,11 +763,36 @@ async def ui_recommendations(
             for row in db.query(WatchlistItem.imdb_id).filter(WatchlistItem.user_id == user.id)
         ]
 
+    refine = refine_context(
+        mood=mood,
+        strategy=strategy_key,
+        min_year=min_year,
+        max_year=max_year,
+        min_rating=min_rating,
+        limit=limit,
+        english=bool(english),
+        tilt=tilt,
+        years=[int(str(m["year"])[:4]) for m in movies if str(m.get("year") or "")[:4].isdigit()],
+    )
+    # Offered while the ranking still had a full row to give and the page has room.
+    more_url = None
+    if fresh and len(fresh) == wanted and len(movies) < MAX_SHARED_FILMS:
+        from urllib.parse import urlencode
+
+        on_screen = ",".join(str(m["imdb_id"]) for m in movies if m.get("imdb_id"))
+        more_url = (
+            "/recommend?"
+            + urlencode({"mood": mood, **refine["params"], "after": on_screen})
+            + "#more"
+        )
+
     return templates.TemplateResponse(
         request,
         "results.html",
         {
             "mood": mood,
+            "more_url": more_url,
+            "kept_count": len(kept),
             "saved_ids": saved_ids,
             "movies": movies,
             "strategy": strategy_key,
@@ -761,21 +808,7 @@ async def ui_recommendations(
                 if shared or looks_like_bot(request)
                 else record_impression(db, request, mood, strategy_key, movies)
             ),
-            "refine": refine_context(
-                mood=mood,
-                strategy=strategy_key,
-                min_year=min_year,
-                max_year=max_year,
-                min_rating=min_rating,
-                limit=limit,
-                english=bool(english),
-                tilt=tilt,
-                years=[
-                    int(str(m["year"])[:4])
-                    for m in movies
-                    if str(m.get("year") or "")[:4].isdigit()
-                ],
-            ),
+            "refine": refine,
             "user": user,
             "user_feedback": user_feedback,
         },

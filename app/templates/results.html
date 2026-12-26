@@ -84,7 +84,7 @@
   {% if movies %}
   <ul class="grid">
     {% for m in movies %}
-    <li class="card" onclick="openDetail({{ loop.index0 }})" onkeydown="cardKey(event, {{ loop.index0 }})"
+    <li class="card"{% if kept_count and loop.index0 == kept_count %} id="more"{% endif %} onclick="openDetail({{ loop.index0 }})" onkeydown="cardKey(event, {{ loop.index0 }})"
         role="button" tabindex="0" aria-haspopup="dialog">
       <div class="card-media">
         {% if m.poster_url | safe_url and m.poster_url != 'N/A' %}
@@ -127,6 +127,11 @@
     </li>
     {% endfor %}
   </ul>
+  {# A plain link: the films on screen are named in it, so the next row
+     continues this page instead of drawing a new one. #}
+  {% if more_url %}
+  <p class="show-more"><a class="share-btn" href="{{ more_url }}">Show more</a></p>
+  {% endif %}
   {# One click on the whole set. Per-film ratings sit behind the modal and
      almost nobody leaves them; this is the signal the eval can actually use. #}
   <div class="set-feedback" id="set-feedback" hidden>
