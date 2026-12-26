@@ -862,8 +862,6 @@ async def ui_recommendations(
     # Offered while the ranking still had a full row to give and the page has room.
     more_url = None
     if fresh and len(fresh) == wanted and len(movies) < MAX_SHARED_FILMS:
-        from urllib.parse import urlencode
-
         on_screen = ",".join(str(m["imdb_id"]) for m in movies if m.get("imdb_id"))
         more_url = (
             "/recommend?"
@@ -871,12 +869,26 @@ async def ui_recommendations(
             + "#more"
         )
 
+    # "Sign in to save" on a card comes back to these films, which only a
+    # list of them can do: the page is a random draw.
+    signin_url = "/auth/login"
+    if movies and not user:
+        here = urlencode(
+            {
+                "mood": mood,
+                "strategy": strategy_key,
+                "ids": ",".join(str(m["imdb_id"]) for m in movies if m.get("imdb_id")),
+            }
+        )
+        signin_url += "?" + urlencode({"next": "/recommend?" + here})
+
     return templates.TemplateResponse(
         request,
         "results.html",
         {
             "mood": mood,
             "more_url": more_url,
+            "signin_url": signin_url,
             "kept_count": len(kept),
             "saved_ids": saved_ids,
             "movies": movies,

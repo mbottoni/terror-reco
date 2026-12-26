@@ -84,8 +84,10 @@
   {% if movies %}
   <ul class="grid">
     {% for m in movies %}
-    <li class="card"{% if kept_count and loop.index0 == kept_count %} id="more"{% endif %} onclick="openDetail({{ loop.index0 }})" onkeydown="cardKey(event, {{ loop.index0 }})"
-        role="button" tabindex="0" aria-haspopup="dialog">
+    {# The card is not itself a button: the title is, stretched over the card
+       by its ::after, so the save and rate controls can sit beside it as
+       real controls instead of being nested inside one. #}
+    <li class="card"{% if kept_count and loop.index0 == kept_count %} id="more"{% endif %}>
       <div class="card-media">
         {% if m.poster_url | safe_url and m.poster_url != 'N/A' %}
         {# The grid never shows a poster at 500px; the browser picks from srcset. #}
@@ -98,13 +100,13 @@
         {% if m.vote_average %}<span class="card-rating" title="IMDb rating"><span aria-hidden="true">★</span><span class="visually-hidden">IMDb </span>{{ m.vote_average }}</span>{% endif %}
       </div>
       <div class="card-body">
-        <h2 class="card-title">{{ m.title }}</h2>
-        {# Without JS the card's onclick never fires, leaving no way to reach
+        <h2 class="card-title"><button type="button" class="card-open" aria-haspopup="dialog"
+            onclick="openDetail({{ loop.index0 }})">{{ m.title }}</button></h2>
+        {# Without JS the title's onclick never fires, leaving no way to reach
            the film. This link is hidden when JS is available (the modal is
            nicer) but keeps the page usable when it is not. #}
         <noscript>
-          <a class="card-noscript-link" rel="noopener" target="_blank"
-             href="https://www.imdb.com/title/{{ m.imdb_id | urlencode }}/">View on IMDb</a>
+          <a class="card-noscript-link" href="/film/{{ m.imdb_id | urlencode }}">View this film</a>
         </noscript>
         <p class="card-meta">
           {% if m.year %}<span>{{ (m.year | string)[:4] }}</span>{% endif %}
@@ -115,7 +117,6 @@
         <p class="card-match" title="Keywords your search matched">
           {% for term in (m.match_terms | unique | list)[:2] %}<a class="match-chip"
              href="/recommend?mood={{ term | urlencode }}&strategy={{ strategy }}"
-             onclick="event.stopPropagation()"
              title="Search for {{ term }}">{{ term }}</a>{% endfor %}
         </p>
         {% endif %}
@@ -124,6 +125,23 @@
         <p class="card-because">Because you liked <em>{{ m.because_liked }}</em></p>
         {% endif %}
       </div>
+      {# Saving and rating used to sit behind the dialog, where almost nobody
+         found them. After the body in the markup so the title is read first. #}
+      {% if m.imdb_id %}
+      <div class="card-actions" data-id="{{ m.imdb_id }}">
+        {% if user %}
+        <button type="button" class="card-act card-save" aria-pressed="false" title="Save to watchlist"
+                aria-label="Save {{ m.title }} to your watchlist"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.75A1.75 1.75 0 0 0 3.25 4.5v12.4a.75.75 0 0 0 1.2.6L10 13.34l5.55 4.16a.75.75 0 0 0 1.2-.6V4.5A1.75 1.75 0 0 0 15 2.75H5Z"/></svg></button>
+        <button type="button" class="card-act card-rate card-like" data-rating="1" aria-pressed="false" title="Like"
+                aria-label="Like {{ m.title }}"><span aria-hidden="true">&#9650;</span></button>
+        <button type="button" class="card-act card-rate card-dislike" data-rating="-1" aria-pressed="false" title="Dislike"
+                aria-label="Dislike {{ m.title }}"><span aria-hidden="true">&#9660;</span></button>
+        {% else %}
+        <a class="card-act card-save" href="{{ signin_url }}" title="Sign in to save"
+           aria-label="Sign in to save {{ m.title }}"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.75A1.75 1.75 0 0 0 3.25 4.5v12.4a.75.75 0 0 0 1.2.6L10 13.34l5.55 4.16a.75.75 0 0 0 1.2-.6V4.5A1.75 1.75 0 0 0 15 2.75H5Z"/></svg></a>
+        {% endif %}
+      </div>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>
@@ -331,10 +349,39 @@ function logInteraction(imdbId, kind){
 var feedbackState = {{ user_feedback | tojson }};
 var _currentIdx = null;
 
+function filmById(imdbId){
+  for(var i=0; i<MOVIES.length; i++){ if(MOVIES[i].imdb_id === imdbId) return MOVIES[i]; }
+  return {};
+}
+
+// The controls on a film's card, found by walking the grid: the id is
+// compared as a value and never spliced into a selector.
+function cardActions(imdbId){
+  var all = document.querySelectorAll('.card-actions');
+  for(var i=0; i<all.length; i++){ if(all[i].getAttribute('data-id') === imdbId) return all[i]; }
+  return null;
+}
+
+function press(btn, on){
+  if(!btn) return;
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+// A film can be saved from its card or from the dialog; both show it.
+function showSaved(imdbId){
+  var saved = SAVED_IDS.has(imdbId), box = cardActions(imdbId);
+  if(box) press(box.querySelector('button.card-save'), saved);
+  var btn = document.getElementById('save-btn');
+  if(btn && MOVIES[_currentIdx] && MOVIES[_currentIdx].imdb_id === imdbId){
+    btn.textContent = saved ? 'Saved \u2713' : 'Save to watchlist';
+  }
+}
+
 function toggleSaved(imdbId){
   var btn = document.getElementById('save-btn');
   if(btn) btn.disabled = true;
-  var m = MOVIES[_currentIdx] || {};
+  var m = filmById(imdbId);
   fetch('/watchlist/toggle', {
     method: 'POST',
     headers: csrfHeaders({'Content-Type': 'application/json'}),
@@ -343,7 +390,8 @@ function toggleSaved(imdbId){
     .then(function(data){
       if(data.saved){ SAVED_IDS.add(imdbId); logInteraction(imdbId, 'save'); }
       else { SAVED_IDS.delete(imdbId); }
-      if(btn){ btn.disabled = false; btn.textContent = data.saved ? 'Saved \u2713' : 'Save to watchlist'; }
+      if(btn) btn.disabled = false;
+      showSaved(imdbId);
     })
     .catch(function(){ if(btn){ btn.disabled = false; btn.textContent = 'Try again'; } });
 }
@@ -446,17 +494,6 @@ function renderSimilar(imdbId){
     .catch(function(){ box.innerHTML = ''; });
 }
 
-// A card is role="button", so it must answer the keys a button answers.
-// Only when the card itself has focus: Enter on a chip link inside it should
-// follow the link, not open the modal.
-function cardKey(e, idx){
-  if(e.target !== e.currentTarget) return;
-  if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
-    e.preventDefault();
-    openDetail(idx);
-  }
-}
-
 var _lastFocus = null;
 
 function modalIsOpen(){
@@ -487,7 +524,18 @@ function openDetail(idx){
   var poster = document.getElementById('modal-poster');
   var noPoster = document.getElementById('modal-no-poster');
 
-  document.getElementById('modal-title').textContent = m.title;
+  // The title links to the film's own page, which can be shared and opened
+  // without this dialog. Built as a node: the title is third-party text.
+  var titleEl = document.getElementById('modal-title');
+  titleEl.textContent = '';
+  if(isImdbId(m.imdb_id)){
+    var titleLink = document.createElement('a');
+    titleLink.href = '/film/' + m.imdb_id;
+    titleLink.textContent = m.title;
+    titleEl.appendChild(titleLink);
+  } else {
+    titleEl.textContent = m.title;
+  }
 
   if(safeUrl(m.poster_url) && m.poster_url !== 'N/A'){
     poster.src = safeUrl(m.poster_url);
@@ -583,13 +631,13 @@ function renderFeedback(imdbId){
 }
 
 function sendFeedback(imdbId, rating){
-  var m = MOVIES[_currentIdx];
+  var m = filmById(imdbId);
   fetch('/api/feedback', {
     method: 'POST',
     headers: csrfHeaders({'Content-Type': 'application/json'}),
     body: JSON.stringify({
       imdb_id: imdbId,
-      title: m ? m.title : '',
+      title: m.title || '',
       rating: rating,
       mood: MOOD,
       strategy: STRATEGY
@@ -598,35 +646,37 @@ function sendFeedback(imdbId, rating){
   .then(function(r){ return r.json(); })
   .then(function(data){
     feedbackState[imdbId] = data.rating;
-    renderFeedback(imdbId);
-    // Update card overlay indicator
-    updateCardIndicator(imdbId, data.rating);
+    // The dialog's buttons, if it is open on this film; then the card's.
+    if(modalIsOpen() && MOVIES[_currentIdx] && MOVIES[_currentIdx].imdb_id === imdbId) renderFeedback(imdbId);
+    showRating(imdbId, data.rating);
   })
   .catch(function(err){ console.error('Feedback error:', err); });
 }
 
-function updateCardIndicator(imdbId, rating){
-  // Find the card index for this movie and update a small indicator
-  for(var i=0; i<MOVIES.length; i++){
-    if(MOVIES[i].imdb_id === imdbId){
-      var card = document.querySelectorAll('.card')[i];
-      if(!card) return;
-      var old = card.querySelector('.card-feedback-indicator');
-      if(old) old.remove();
-      if(rating === 0) return;
-      var ind = document.createElement('div');
-      ind.className = 'card-feedback-indicator ' + (rating === 1 ? 'liked' : 'disliked');
-      ind.textContent = rating === 1 ? '\u25B2' : '\u25BC';
-      card.appendChild(ind);
-    }
-  }
+function showRating(imdbId, rating){
+  var box = cardActions(imdbId);
+  if(!box) return;
+  press(box.querySelector('.card-like'), rating === 1);
+  press(box.querySelector('.card-dislike'), rating === -1);
 }
 
-// On load, set indicators for existing feedback
+// On load, show what this visitor already saved and rated, and wire the
+// cards' controls: one listener on the grid, each film's id read from its
+// own data attribute.
 document.addEventListener('DOMContentLoaded', function(){
   for(var id in feedbackState){
-    if(feedbackState[id] !== 0) updateCardIndicator(id, feedbackState[id]);
+    if(feedbackState[id] !== 0) showRating(id, feedbackState[id]);
   }
+  SAVED_IDS.forEach(showSaved);
+  var grid = document.querySelector('.grid');
+  if(grid) grid.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('button.card-act') : null;
+    if(!btn) return;
+    var imdbId = btn.parentNode.getAttribute('data-id');
+    if(!isImdbId(imdbId)) return;
+    if(btn.classList.contains('card-save')) toggleSaved(imdbId);
+    else sendFeedback(imdbId, Number(btn.getAttribute('data-rating')));
+  });
 });
 
 function closeDetail(e){

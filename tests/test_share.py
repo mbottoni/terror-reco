@@ -25,7 +25,7 @@ def _corpus(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _card_titles(page: str) -> list[str]:
-    return re.findall(r'<h2 class="card-title">([^<]+)</h2>', page)
+    return re.findall(r'class="card-open"[^>]*>([^<]+)</button>', page)
 
 
 class TestFilmsByIds:
