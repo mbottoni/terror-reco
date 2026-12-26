@@ -155,10 +155,10 @@ Open [http://localhost:8000](http://localhost:8000) and start describing your ho
 
 ```bash
 docker build -t terror-reco:latest .
-docker run --env-file .env -p 8000:10000 terror-reco:latest
+docker run --env-file .env -p 8000:8000 terror-reco:latest
 ```
 
-The image listens on `$PORT`, 10000 by default.
+The image listens on `$PORT`, 8000 by default.
 
 ## Project Structure
 

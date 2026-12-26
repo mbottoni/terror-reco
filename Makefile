@@ -1,4 +1,4 @@
-.PHONY: setup run docker clean format lint typecheck test ci deployment corpus grow tag corpus-validate eval eval-graded eval-pool eval-gate eval-export providers tune requirements migrate migration migrate-check
+.PHONY: setup run docker clean format lint typecheck test ci corpus grow tag corpus-validate eval eval-graded eval-pool eval-gate eval-export providers tune requirements migrate migration migrate-check
 
 
 setup:
@@ -83,7 +83,8 @@ tune:
 eval:
 	.venv/bin/python scripts/run_eval.py --runs 10
 
-# Refresh the where-to-watch snapshot (availability goes stale within weeks)
+# Refresh the where-to-watch snapshot (availability goes stale within weeks;
+# .github/workflows/refresh-data.yml does this weekly)
 providers:
 	.venv/bin/python scripts/fetch_watch_providers.py
 
@@ -99,10 +100,5 @@ eval-pool:
 # Needed after any intended change to corpus text or embedding_text().
 eval-gate:
 	.venv/bin/python scripts/eval_gate.py
-
-deployment:
-	python scripts/manual/manual_deployment.py
-	python scripts/manual/manual_deployment_simple.py || true
-	python scripts/manual/deployment_checklist.py || true
 
 ci: lint typecheck test

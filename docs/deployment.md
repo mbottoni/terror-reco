@@ -207,7 +207,7 @@ The Dockerfile:
 4. **Downloads the sentence-transformer model** and then sets the hub to offline mode, so the container never contacts huggingface.co.
 5. Copies in only the corpus, the film tags and the two modules that turn a film into a vector, and **computes the corpus embeddings**, so a new container never encodes the corpus while a user waits. Copying so little first means the layer is reused unless the corpus, the tags or those modules change.
 6. Copies the rest of the app and data, and the migrations.
-7. Runs `uvicorn` on `$PORT` (10000 by default; the production compose file runs it on 8000 behind Caddy).
+7. Runs `uvicorn` on `$PORT` (8000 by default; the production compose file sets the same port in its own command, behind Caddy).
 
 CI boots every image it builds with no network and production settings, and requires `/healthz` to report `ok`, before the image can be pushed.
 
@@ -215,7 +215,7 @@ CI boots every image it builds with no network and production settings, and requ
 
 ```bash
 # With env file
-docker run --env-file .env -p 8000:10000 terror-reco:latest
+docker run --env-file .env -p 8000:8000 terror-reco:latest
 
 # Or with docker-compose (auto-loads .env)
 docker compose up --build

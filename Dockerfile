@@ -75,8 +75,7 @@ COPY --chown=app:app data /app/data
 COPY --chown=app:app alembic.ini /app/alembic.ini
 COPY --chown=app:app migrations /app/migrations
 
-# Render expects Docker services to listen on port 10000
-EXPOSE 10000
+EXPOSE 8000
 
-# Run with uvicorn and respect $PORT (default 10000)
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+# Run with uvicorn and respect $PORT (default 8000)
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

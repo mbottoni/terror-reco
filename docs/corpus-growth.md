@@ -86,6 +86,15 @@ Measured on the first growth, 500 to 650 films (100 from the most-voted list, 55
 
 No measurable change in page quality, in either direction. That is the result worth having: the earlier attempt at 1,200 films measured worse, on a gold set that could only reward famous films. What growth buys so far is breadth: a fifth of all slots now go to films that were not in the catalogue, in proportion to their share of it, and three thin moods are no longer thin.
 
+## Data that is refreshed after a film is added
+
+Growth fetches a film's availability and IMDb rating once. `.github/workflows/refresh-data.yml` re-reads both weekly (Mondays), in the same shape as the growth job and in the same concurrency group, so the two never push at once:
+
+- **Where to watch**: the whole snapshot again (`scripts/fetch_watch_providers.py`, one TMDB request per film).
+- **Ratings**: `scripts/refresh_ratings.py` asks OMDb about the films of the last three calendar years, newest first, at most 300 requests (112 films at the time of writing). Only the rating, vote count, Metascore and awards are replaced. The plot is left alone because it is embedded text.
+
+It commits and deploys every week, since the snapshot carries its own date. If either script fails, nothing is committed.
+
 ## If a run fails
 
 The workflow step fails when the script fails, so a broken run shows as a red run in the Actions tab; it is not recorded as "nothing added". Nothing is committed unless the corpus validation and the whole test suite pass on the grown corpus. The job sets `DEBUG=1` because the app's settings otherwise insist on a `SECRET_KEY` and `PUBLIC_BASE_URL` that a job serving nothing does not have. It needs the `TMDB_BEARER_TOKEN`, `TMDB_API_KEY` and `OMDB_API_KEY` Actions secrets.
