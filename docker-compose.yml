@@ -4,7 +4,6 @@ services:
     build: .
     image: terror-reco:latest
     environment:
-      - OMDB_API_KEY=${OMDB_API_KEY}
       - DEBUG=1
     ports:
       - "8000:8000"
