@@ -61,6 +61,7 @@ One vector for a whole sentence cannot say that "campy fun with lots of blood" w
 | Years | "the 80s", "the eighties", "after 2010", "before 1980", "from 2018", "2010 to 2015", "recent" (the last five years) | Pattern. "Classic" is not read: there is no agreed cut-off |
 | Length | "under 90 minutes", "over 2 hours", "short" (90 minutes or less) | Pattern, against `runtime` |
 | Certification | "PG-13", "rated R", "not R-rated" (which also rules out NC-17) | Pattern, against `rated` |
+| Language | "in Japanese", "Spanish-language", "foreign", "subtitled", "not in English" | Pattern, against `original_language`. A bare "Japanese horror" is left to the tags |
 | People | "John Carpenter", "Vincent Price" | A full name found in the corpus's own director, writer and cast credits |
 | Places | "Korean" also searches "Korea" | A short table |
 
@@ -68,7 +69,7 @@ The unified strategy then uses it three ways:
 
 - **Candidates.** Besides the 60 nearest by meaning, the pool gets the best keyword matches (over a text that now includes director, writer, cast, country and language) and the films that satisfy everything the query asks for. A search by meaning cannot retrieve on a fact that is not in the embedded text.
 - **The tag signal** becomes half "how much of what was asked does this film have" and half the best single tag.
-- **Violations.** A film outside the stated years, length or certification, without the named person, or with an excluded quality has 0.35 taken off its score. A film the corpus has no value for (118 have no certification) counts as not satisfying the fact. It is moved down, not removed, so a page still fills when little fits.
+- **Violations.** A film outside the stated years, length, certification or language, without the named person, or with an excluded quality has 0.35 taken off its score. A film the corpus has no value for (118 have no certification) counts as not satisfying the fact. It is moved down, not removed, so a page still fills when little fits.
 
 It is rule-based on purpose: nothing calls a model at search time beyond the embedder already in use, and every rule can be read. What it does not understand it ignores, and the query is ranked as before.
 
@@ -137,7 +138,7 @@ Each record holds:
 ```
 imdb_id, tmdb_id, title, overview, keywords, genre, poster_url, release_date, year,
 vote_average (IMDb), imdbVotes, Metascore, rating_source, director, actors, writer,
-runtime, language, country, rated, awards, collection_id, collection
+runtime, language, original_language, country, rated, awards, collection_id, collection
 ```
 
 Tags are not in the corpus file. `load_corpus()` attaches them from `data/film_tags.json` as a `tags` field and `save_corpus()` strips them again.
@@ -174,7 +175,7 @@ Users can apply these filters from the Advanced Filters panel:
 | Max year | `max_year` | Exclude movies after this year |
 | Min IMDb rating | `min_rating` | Exclude movies below this IMDb score (0-10) |
 | Results count | `limit` | Number of recommendations (1-20) |
-| English only | `english` | Only show English-language titles |
+| English only | `english` | Only films whose original language is English (`original_language`, not the list of languages spoken) |
 | Tilt | `tilt` | `mainstream` raises the popularity weight to 0.45, `obscure` sets it to 0. Not a filter: it changes the blend, and forces the unified strategy |
 
 Filters are applied to the corpus **before** ranking. Applied afterwards, a strict filter could leave only a few weak survivors out of the top results. When filters leave nothing at all, the results page names the filter responsible and how many films removing it would allow.

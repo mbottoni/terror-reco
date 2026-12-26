@@ -147,7 +147,7 @@ search with "films like X".
 
 ### `app/services/query_understanding.py`: reading the query
 
-Rule-based. Picks out wanted and excluded tags, years, a length, a certification, and people named in
+Rule-based. Picks out wanted and excluded tags, years, a length, a certification, a language, and people named in
 full, which the unified strategy uses to widen its candidate pool, to score
 tag coverage and to penalise violations. Anything it does not recognise is
 ignored.
@@ -178,6 +178,7 @@ in.
 | `grow_corpus.py` | Add the next horror films the corpus lacks, without a rebuild. Runs daily in GitHub Actions |
 | `tag_predictor.py` | Predict descriptive tags for newly added films from their tagged neighbours |
 | `add_collections.py` | Backfill each film's TMDB franchise without a rebuild |
+| `add_original_language.py` | Backfill each film's TMDB original language without a rebuild |
 | `fetch_watch_providers.py` | Refresh the where-to-watch snapshot |
 | `run_eval.py`, `tune_weights.py` | Score the ranker against the hand-written gold set; search blend weights |
 | `graded_eval.py` | The graded benchmark: pool films to judge, merge grades, score moods, title queries and constraint queries |

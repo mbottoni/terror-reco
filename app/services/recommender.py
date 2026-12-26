@@ -159,7 +159,8 @@ def _passes_filters(
         rating = movie.get("vote_average")
         if rating is None or float(rating) < min_rating:
             return False
-    if english_only and "english" not in (movie.get("language") or "").lower():
+    # The language the film is in, not `language`: that lists every language spoken.
+    if english_only and movie.get("original_language") != "en":
         return False
     return True
 

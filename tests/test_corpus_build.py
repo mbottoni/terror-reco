@@ -32,6 +32,7 @@ def _tmdb_detail(**overrides: Any) -> dict[str, Any]:
         "vote_average": 8.2,
         "genres": [{"id": 27, "name": "Horror"}, {"id": 53, "name": "Thriller"}],
         "spoken_languages": [{"english_name": "English"}],
+        "original_language": "en",
         "production_countries": [{"name": "United Kingdom"}, {"name": "United States of America"}],
         "external_ids": {"imdb_id": "tt0081505"},
         "credits": {
@@ -76,6 +77,7 @@ class TestMapTmdbToCorpus:
         assert rec["director"] == "Stanley Kubrick"
         assert rec["writer"] == "Diane Johnson"
         assert rec["language"] == "English"
+        assert rec["original_language"] == "en"
         assert rec["country"] == "United Kingdom, United States of America"
 
     def test_runtime_keeps_omdb_string_format(self) -> None:

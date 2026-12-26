@@ -139,6 +139,8 @@ class Intent:
     runtime: tuple[int, int] | None = None  # minutes, inclusive
     rated: frozenset[str] = frozenset()  # certifications asked for ("PG-13")
     not_rated: frozenset[str] = frozenset()  # certifications ruled out
+    language: frozenset[str] = frozenset()  # language codes asked for ("ja")
+    not_language: frozenset[str] = frozenset()  # language codes ruled out
 
     def __bool__(self) -> bool:
         return bool(
@@ -149,6 +151,8 @@ class Intent:
             or self.runtime
             or self.rated
             or self.not_rated
+            or self.language
+            or self.not_language
         )
 
 
@@ -158,7 +162,7 @@ def _tokens(query: str) -> list[str]:
 
 
 # Off: only decades, people, tags and exclusions are read, as before years,
-# lengths and certifications were. Exists for the benchmark.
+# lengths, certifications and languages were. Exists for the benchmark.
 READ_FACTS = True
 _YEAR = re.compile(r"(19|20)\d\d")
 RECENT_YEARS = 5
@@ -235,6 +239,48 @@ def _certificates(tokens: list[str]) -> dict[int, str]:
     for i, tok in enumerate(tokens[:-1]):
         if tok == "rated" and tokens[i + 1] == "r":
             found[i + 1] = "R"
+    return found
+
+
+# Language names to the codes of a film's ``original_language`` (TMDB's, which
+# files Cantonese under "cn").
+LANGUAGES: dict[str, frozenset[str]] = {
+    "english": frozenset({"en"}),
+    "japanese": frozenset({"ja"}),
+    "spanish": frozenset({"es"}),
+    "italian": frozenset({"it"}),
+    "french": frozenset({"fr"}),
+    "korean": frozenset({"ko"}),
+    "german": frozenset({"de"}),
+    "norwegian": frozenset({"no"}),
+    "swedish": frozenset({"sv"}),
+    "danish": frozenset({"da"}),
+    "russian": frozenset({"ru"}),
+    "polish": frozenset({"pl"}),
+    "thai": frozenset({"th"}),
+    "hindi": frozenset({"hi"}),
+    "chinese": frozenset({"zh", "cn"}),
+    "mandarin": frozenset({"zh"}),
+    "cantonese": frozenset({"cn"}),
+}
+_NOT_ENGLISH = {"foreign", "foreign-language", "non-english", "subtitled", "subtitles"}
+
+
+def _languages(tokens: list[str]) -> dict[int, tuple[frozenset[str], bool]]:
+    """Positions where a language is stated, with its codes and whether it is
+    asked for: "in Japanese", "Spanish-language", "French language" ask;
+    "foreign", "subtitled" rule English out. A bare "Japanese horror" is left
+    to the tags: it says where a film is from more than what is spoken in it.
+    """
+    found: dict[int, tuple[frozenset[str], bool]] = {}
+    for i, tok in enumerate(tokens):
+        name = tok.removesuffix("-language")
+        if tok in _NOT_ENGLISH:
+            found[i] = (LANGUAGES["english"], False)
+        elif name in LANGUAGES and (
+            name != tok or tokens[i - 1 : i] == ["in"] or tokens[i + 1 : i + 2] == ["language"]
+        ):
+            found[i] = (LANGUAGES[name], True)
     return found
 
 
@@ -341,10 +387,12 @@ def understand(
     people, people_positions = _people(tokens, known_people) if known_people else ((), set())
     runtime, runtime_positions = _runtime(tokens) if READ_FACTS else (None, set())
     certificates = _certificates(tokens) if READ_FACTS else {}
+    languages = _languages(tokens) if READ_FACTS else {}
     # A name is not also read for qualities: "Vincent Price" is not about price.
     # Nor is a stated fact: "short" is a length, not a tag to guess at.
     phrases = _phrases(
-        tokens, year_positions | people_positions | runtime_positions | set(certificates)
+        tokens,
+        year_positions | people_positions | runtime_positions | set(certificates) | set(languages),
     )
 
     found: dict[str, tuple[float, bool]] = {}  # tag -> (weight, negated)
@@ -401,6 +449,13 @@ def understand(
         runtime=runtime,
         rated=frozenset(c for i, c in certificates.items() if i not in negated),
         not_rated=frozenset(c for i, c in certificates.items() if i in negated),
+        # "Not in English" rules English out; "no subtitles" asks for it.
+        language=frozenset().union(
+            *(codes for i, (codes, asked) in languages.items() if asked != (i in negated))
+        ),
+        not_language=frozenset().union(
+            *(codes for i, (codes, asked) in languages.items() if asked == (i in negated))
+        ),
     )
 
 
@@ -424,7 +479,7 @@ def _minutes(film: dict[str, Any]) -> int | None:
 
 def _stated_facts(intent: Intent, film: dict[str, Any]) -> list[bool]:
     """One entry per fact the query states about a film (its years, its
-    length, its certification): whether this film satisfies it.
+    length, its certification, its language): whether this film satisfies it.
     A film the corpus has no value for does not satisfy it."""
     facts: list[bool] = []
     if intent.years:
@@ -439,6 +494,13 @@ def _stated_facts(intent: Intent, film: dict[str, Any]) -> list[bool]:
         barred = intent.not_rated | ({"NC-17"} if "R" in intent.not_rated else set())
         facts.append(
             (rated in intent.rated) if intent.rated else bool(rated) and rated not in barred
+        )
+    if intent.language or intent.not_language:
+        spoken = str(film.get("original_language") or "")
+        facts.append(
+            (spoken in intent.language)
+            if intent.language
+            else bool(spoken) and spoken not in intent.not_language
         )
     return facts
 

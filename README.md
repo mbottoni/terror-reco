@@ -25,7 +25,7 @@ The system uses **ML-based semantic search** (sentence-transformers) against a p
 - **Semantic search** -- sentence-transformer embeddings (`all-mpnet-base-v2`) match your text against each film's title, genre, keywords and plot by meaning
 - **Two strategies** -- Unified, the default (descriptive tags + semantic + BM25 keywords + popularity, with MMR for variety), and plain Semantic Search
 - **Descriptive tags** -- every film carries tags from a fixed vocabulary of 140 ("slow burn", "very gory", "folk horror"), which supply the tone words plot summaries lack
-- **Queries are read, not just embedded** -- wanted and excluded qualities, years, length, certification and named people are picked out by rule; films that break one are moved down the ranking
+- **Queries are read, not just embedded** -- wanted and excluded qualities, years, length, certification, language and named people are picked out by rule; films that break one are moved down the ranking
 - **"Like this film"** -- a query that names a film searches with that film's own vector and leaves the film and its franchise out
 - **Fresh results every time** -- controlled randomness, and never two films from the same franchise on one page
 - **Filters** -- year range, minimum IMDb rating, English only, result count, and a "more mainstream / more obscure" tilt

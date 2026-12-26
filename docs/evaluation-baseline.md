@@ -733,3 +733,28 @@ All eight improved: "short horror under 90 minutes" 0.01 to 0.64, "horror from 2
 - **Language was built and then left out.** Read against the first language the corpus lists, "not in English" passed 14 English-language films and "French-language" passed 9 that are not in French: the field is a list of languages spoken, in no order (issue #165). The three language queries and their grades were dropped; those grades had been made against the same field and proved nothing.
 - An AI model graded the films, in one pass.
 
+
+## A film's own language, and reading a stated language (2026-12-26)
+
+**The gap** (issue #165). `language` lists every language spoken in a film, in no order, and nothing recorded which one the film is in. The "English only" filter kept any film listing English anywhere; a stated language could not be read (see the entry above).
+
+**What was added.** TMDB's `original_language` (one ISO code) on every film: kept by the corpus builder and growth, backfilled for the 1,330 existing films (1,128 English, 46 Japanese, 36 Spanish, 26 Italian, 23 French, 16 Korean, 20 other codes). The English filter now goes by it: 1,128 films pass against 1,175 before; 53 leave (Godzilla Minus One, Suspiria, The Host, Troll Hunter) and 6 enter (silent or unlabelled English films, and one TMDB error, below). A stated language is read as a fact like a year: "in Japanese", "Spanish-language", "French language" ask for one; "foreign", "subtitled", "not in English" rule English out. A bare "Japanese horror" is not read as a language.
+
+**Measured.** Eight queries were added to the `constraint` group and 261 pairs graded first: the pages with the reading off and on, plus the twelve most-voted films satisfying each stated language. Unified as served, five draws per query, 1,330 films:
+
+| | Off | On | Difference | Page judged a fit |
+|---|---|---|---|---|
+| 8 language queries | 0.460 | 0.875 | +0.415 [+0.236, +0.587] | 44% to 90% |
+| 31 earlier constraint queries | 0.747 | 0.746 | 0.000 | unchanged |
+| 55 moods | 0.775 | 0.775 | 0.000 | unchanged |
+
+Seven of the eight moved by more than 0.02 ("French-language extreme horror" 0.25 to 0.93, "a vampire film not in English" 0.20 to 0.80, "subtitled zombies" 0.31 to 0.84); "giallo in Italian" was already answered by the tags. No hole on any arm.
+
+**What this does not show.**
+
+- I wrote the eight queries knowing the patterns, as before. The literal rubric rewards what the rule enforces.
+- **TMDB's field has errors.** The judges, grading from their knowledge of the films, flagged *A Girl Walks Home Alone at Night* (Persian, filed `en`), Besson's *Dracula* (2025, English, filed `fr`), two *Resident Evil* animations (English dialogue, filed `ja`) and *Three... Extremes* (three languages, filed `ko`): 5 of about 200 distinct films looked at. Those grades follow the film, not the field, so the number above already pays for the two the judge overrode. Suspiria (1977) is `it`, defensibly, and leaves the English filter.
+- "English-language horror set in Japan" scores 0.80 on four fitting films among 58 judged; "set in Japan" itself is not read.
+- The 31 earlier constraint queries score 0.747 here against 0.781 before only because the group now includes the eight from the previous entry; the earlier 23 are unchanged.
+- The English filter's change was counted, not graded.
+- An AI model graded the films, in one pass.
