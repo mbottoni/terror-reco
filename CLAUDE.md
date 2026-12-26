@@ -82,8 +82,10 @@ lists several entries of some franchises, so this costs a little NDCG (0.4909 ->
 inside the noise). `scripts/add_collections.py` backfills the field without a corpus rebuild.
 
 **Where to watch** is a second committed data file, `data/watch_providers.json` (TMDB watch
-providers, data by JustWatch; eight regions). It is a **snapshot**: `make providers` refreshes it
-and the file must be re-committed, otherwise it silently goes stale. The modal shows the snapshot
+providers, data by JustWatch; eight regions). It is a **snapshot**: `.github/workflows/refresh-data.yml`
+re-fetches it weekly and commits it (`make providers` does the same by hand, and then the file must be
+committed). The same job runs `scripts/refresh_ratings.py`: IMDb rating and votes of films from the last
+three years, rating fields only -- never the plot, which is embedded text. The modal shows the snapshot
 date and the JustWatch credit, which TMDB's terms require. It is served by `/api/providers/{id}`
 from `services/providers.py` -- a dictionary lookup, no network call -- and is deliberately kept
 out of the corpus so neither the page payload nor the embedded text grows.

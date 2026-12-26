@@ -1,0 +1,89 @@
+name: Refresh providers and ratings
+
+# Two kinds of data are fetched when a film is added and then go stale:
+# where it can be watched (data/watch_providers.json, a snapshot whose date
+# the film dialog shows) and, for a recent film, its IMDb rating and votes.
+# Weekly, this re-reads both, runs the tests, commits to main and starts a
+# deploy.
+#
+# API budget per run: TMDB has no daily quota (one request per film). OMDb's
+# free key allows 1,000 requests a day; this asks about the films of the last
+# three years, at most `omdb_budget` (default 300), and the daily growth job
+# spends up to 200. The two share a concurrency group so their pushes to main
+# never race.
+
+on:
+  schedule:
+    - cron: "43 1 * * 1"
+  workflow_dispatch:
+    inputs:
+      omdb_budget:
+        description: "OMDb requests at most (free key: 1,000 a day)"
+        default: "300"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: grow-corpus
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install deps (locked)
+        run: uv sync --extra dev --frozen
+
+      # Either script failing stops the job before anything is committed: a
+      # snapshot written after failed requests would drop those films.
+      - name: Refresh
+        env:
+          TMDB_BEARER_TOKEN: ${{ secrets.TMDB_BEARER_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          # Outside production the app's settings insist on SECRET_KEY and
+          # PUBLIC_BASE_URL; this job serves nothing and has neither.
+          DEBUG: "1"
+        shell: bash -eo pipefail {0}
+        run: |
+          uv run python scripts/fetch_watch_providers.py | tail -3
+          uv run python scripts/refresh_ratings.py \
+            --omdb-budget "${{ inputs.omdb_budget || '300' }}" | tee ratings.log
+          echo "SUMMARY=$(tail -1 ratings.log)" >> "$GITHUB_ENV"
+          rm -f ratings.log
+
+      # Nothing is committed unless the whole suite passes on the new data.
+      # A rating changes the popularity signal but not the embedded text, so
+      # the eval gate's text check is unaffected.
+      - name: Tests on the refreshed data
+        env:
+          OMDB_API_KEY: dummy
+          DEBUG: "1"
+        run: |
+          uv run python scripts/build_corpus.py --validate-only
+          uv run pytest -q
+
+      # The snapshot carries its own date, so it differs on every run.
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/watch_providers.json data/horror_corpus.json
+          git commit -m "refresh where to watch and recent ratings: $SUMMARY"
+          git push origin HEAD:main
+
+      # A push made with the workflow token does not trigger other workflows,
+      # so the pipeline that builds and deploys the image is started by hand.
+      - name: Build and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main

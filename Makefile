@@ -83,7 +83,8 @@ tune:
 eval:
 	.venv/bin/python scripts/run_eval.py --runs 10
 
-# Refresh the where-to-watch snapshot (availability goes stale within weeks)
+# Refresh the where-to-watch snapshot (availability goes stale within weeks;
+# .github/workflows/refresh-data.yml does this weekly)
 providers:
 	.venv/bin/python scripts/fetch_watch_providers.py
 
