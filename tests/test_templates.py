@@ -256,10 +256,10 @@ class TestCardActions:
         markup = self._page(client)
         actions = markup[markup.index('<div class="card-actions" data-id="tt0000001">') :]
         actions = actions[: actions.index("</div>")]
-        assert actions.count("<button") == 3
-        for name in ("card-save", "card-like", "card-dislike"):
+        assert actions.count("<button") == 4
+        for name in ("card-save", "card-like", "card-dislike", "card-seen"):
             assert name in actions
-        assert actions.count("aria-label=") == 3 and "Sign in" not in actions
+        assert actions.count("aria-label=") == 4 and "Sign in" not in actions
 
 
 class TestSignInReturnsToTheResults:

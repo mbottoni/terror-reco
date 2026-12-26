@@ -33,6 +33,7 @@ from .models import (
     Payment,
     PublicList,
     SearchHistory,
+    SeenFilm,
     SetFeedback,
     User,
     WatchlistItem,
@@ -71,12 +72,31 @@ async def account_page(
         "ratings": db.query(MovieFeedback).filter(MovieFeedback.user_id == user.id).count(),
         "saved": db.query(WatchlistItem).filter(WatchlistItem.user_id == user.id).count(),
     }
+    # The films marked as seen, newest first, by title where the corpus still
+    # has them. The list is the undo: a mark made by mistake hides a film.
+    from .services.corpus import CorpusNotBuiltError, get_corpus_and_embeddings
+
+    try:
+        titles = {m.get("imdb_id"): m for m in get_corpus_and_embeddings()[0]}
+    except CorpusNotBuiltError:
+        titles = {}
+    seen = [
+        {
+            "imdb_id": row.imdb_id,
+            "title": (titles.get(row.imdb_id) or {}).get("title") or row.imdb_id,
+            "year": str((titles.get(row.imdb_id) or {}).get("year") or "")[:4],
+        }
+        for row in db.query(SeenFilm)
+        .filter(SeenFilm.user_id == user.id)
+        .order_by(SeenFilm.created_at.desc())
+    ]
     page: Response = request.app.state.templates.TemplateResponse(
         request,
         "account.html",
         {
             "user": user,
             "counts": counts,
+            "seen": seen,
             "supporter_since": supporter_since(db, user),
             "min_password_length": MIN_PASSWORD_LENGTH,
             "has_password": has_password(user.password_hash),
@@ -122,6 +142,42 @@ async def change_password(
     if first_password:
         return _back(request, "Password set. You can now sign in with it as well.")
     return _back(request, "Password changed. Other devices have been signed out.")
+
+
+@router.post("/hide-seen")
+async def set_hide_seen(
+    request: Request,
+    hide: str = Form(""),
+    user: User | None = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    """Whether films the user has seen are left out of their results."""
+    if not user:
+        return _to_login()
+    user.hide_seen = bool(hide)
+    db.commit()
+    return _back(
+        request,
+        (
+            "Films you have seen are now hidden from your results."
+            if user.hide_seen
+            else "Films you have seen can appear in your results again."
+        ),
+    )
+
+
+@router.post("/seen/remove")
+async def unmark_seen(
+    request: Request,
+    imdb_id: str = Form(...),
+    user: User | None = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    if not user:
+        return _to_login()
+    db.query(SeenFilm).filter(SeenFilm.user_id == user.id, SeenFilm.imdb_id == imdb_id).delete()
+    db.commit()
+    return _back(request, "Removed from the films you have seen.")
 
 
 @router.post("/email")
@@ -206,6 +262,11 @@ def export_user_data(db: Session, user: User) -> dict[str, Any]:
         "watchlist": [
             {"imdb_id": w.imdb_id, "title": w.title, "saved_at": when(w.created_at)} for w in saved
         ],
+        "seen": [
+            {"imdb_id": s.imdb_id, "marked_at": when(s.created_at)}
+            for s in db.query(SeenFilm).filter(SeenFilm.user_id == user.id).all()
+        ],
+        "settings": {"hide_seen": user.hide_seen},
         "set_verdicts": [
             {"mood": v.mood, "verdict": v.verdict, "films": v.imdb_ids, "at": when(v.created_at)}
             for v in db.query(SetFeedback).filter(SetFeedback.user_id == user.id).all()

@@ -250,6 +250,7 @@ def recommend_movies_advanced(
     temperature: float = 1.0,
     keep_internal: bool = False,
     demote_ids: set[str] | None = None,
+    hidden_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Return horror movies ranked by semantic similarity to *mood*.
 
@@ -309,6 +310,9 @@ def recommend_movies_advanced(
             english_only=english_only,
             stream_region=stream_region,
         )
+        # Films the user has seen: left out like a filter, before ranking, so
+        # the page still fills.
+        and not (hidden_ids and movie.get("imdb_id") in hidden_ids)
     ]
     if not keep:
         return []

@@ -281,7 +281,7 @@ button,select{cursor:pointer}
 .card-act{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text-2);transition:border-color .15s,color .15s,opacity .15s}
 .card-act:hover{color:var(--text)}
 .card-save.active{color:var(--gold)}
-.card-like:hover,.card-like.active{color:var(--green)}
+.card-like:hover,.card-like.active,.card-seen.active{color:var(--green)}
 .card-dislike:hover,.card-dislike.active{color:var(--red-hover)}
 /* Rating shows on hover or focus, and stays once given. Always on touch. */
 .card-rate{opacity:0}
@@ -328,6 +328,10 @@ button,select{cursor:pointer}
 .share-btn:hover{border-color:rgba(255,255,255,.3);color:var(--text);background:var(--surface-2)}
 .share-btn svg{width:15px;height:15px}
 .film-tags{margin:0 0 20px}
+.seen-list{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.seen-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.875rem;color:var(--text)}
+.seen-list a:hover{text-decoration:underline}
+.seen-year{color:var(--text-3)}
 .card-stream{font-size:.75rem;color:var(--text-2);margin-top:2px}
 .stream-note{text-align:center;margin-top:24px}
 .filter-note{color:var(--text-3)}

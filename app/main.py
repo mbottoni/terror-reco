@@ -39,6 +39,8 @@ from .schemas import (
     SetFeedbackOut,
 )
 from .security import poster_variant, require_csrf, safe_url, session_csrf_token
+from .seen import marked_seen, seen_ids
+from .seen import router as seen_router
 from .services.corpus import CorpusNotBuiltError
 from .services.personalization import UserTaste, explain_by_liked_films, load_user_taste
 from .services.providers import DEFAULT_REGION
@@ -593,6 +595,7 @@ async def film_page(
             "like_url": "/recommend?" + urlencode({"mood": f"like {film['title']} {year}".strip()}),
             "rating": rating,
             "saved": saved,
+            "seen": user is not None and imdb_id in marked_seen(db, user),
             "user": user,
         },
     )
@@ -679,6 +682,7 @@ async def _rank_films(
     taste: UserTaste,
     just_seen: set[str],
     stream_region: str | None = None,
+    hidden: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """The films for a search. The results page and ``/api/recommendations``
     both call this, so the API is the page's data and cannot drift from it.
@@ -701,6 +705,7 @@ async def _rank_films(
             seed=seed,
             temperature=temperature,
             demote_ids=just_seen,
+            hidden_ids=hidden,
         )
         return semantic
 
@@ -716,6 +721,7 @@ async def _rank_films(
         stream_region=stream_region,
         seed=seed,
         temperature=temperature,
+        hidden_ids=hidden,
         keep_internal=True,  # preserves _embedding_row so unified reuses cached vectors
     )
     weights = dict(settings.UNIFIED_WEIGHTS) if settings.UNIFIED_WEIGHTS else None
@@ -797,6 +803,8 @@ async def ui_recommendations(
     # ranking is asked for the next ones. They are named in the link because
     # the page is a random draw; a second request could not reproduce it.
     kept = await run_in_threadpool(films_by_ids, after.split(",")) if after and not shared else []
+    # Films this user has seen are left out, unless they turned that off.
+    hidden = seen_ids(db, user) if user and user.hide_seen and not shared else set()
     wanted = min(limit, MAX_SHARED_FILMS - len(kept))
     fresh: list[dict[str, Any]] = []
 
@@ -820,6 +828,7 @@ async def ui_recommendations(
             taste=_load_taste(db, user) if strategy_key == "unified" else UserTaste(),
             just_seen=just_seen | off_page,
             stream_region=stream_region,
+            hidden=hidden,
         )
         # Demoted films still fill a page when little else fits; here they must not.
         fresh = [m for m in fresh if str(m.get("imdb_id") or "") not in off_page]
@@ -932,6 +941,8 @@ async def ui_recommendations(
         {
             "mood": mood,
             "more_url": more_url,
+            "hidden_count": len(hidden),
+            "seen_marked": sorted(marked_seen(db, user)) if user else [],
             "watch_region": watch_region,
             "regions": list(REGIONS),
             "providers_as_of": str(load_providers().get("fetched_at") or "")[:10],
@@ -1291,4 +1302,5 @@ app.include_router(password_reset_router)
 app.include_router(history_router)
 app.include_router(stripe_router)
 app.include_router(watchlist_router)
+app.include_router(seen_router)
 app.include_router(public_list_router)

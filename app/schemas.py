@@ -41,6 +41,15 @@ class WatchlistToggleOut(BaseModel):
     saved: bool
 
 
+class SeenIn(BaseModel):
+    imdb_id: ImdbId
+
+
+class SeenOut(BaseModel):
+    imdb_id: str
+    seen: bool
+
+
 class SetFeedbackIn(BaseModel):
     mood: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     imdb_ids: Annotated[list[ImdbId], Field(min_length=1, max_length=20)]

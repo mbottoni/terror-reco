@@ -81,6 +81,35 @@
   </section>
 
   <section class="auth-card account-section">
+    <h2 class="account-heading">Films you have seen</h2>
+    <p class="account-note">
+      Mark a film as seen on its card or its page. A film you have liked or disliked counts as seen too.
+    </p>
+    <form action="/account/hide-seen" method="post" class="auth-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+      <div class="filter-checkbox">
+        <input id="hide-seen" name="hide" type="checkbox" value="1"{{ " checked" if user.hide_seen }}>
+        <label for="hide-seen">Hide films I have seen from my results</label>
+      </div>
+      <button type="submit" class="btn">Save</button>
+    </form>
+    {% if seen %}
+    <ul class="seen-list">
+      {% for film in seen %}
+      <li>
+        <span><a href="/film/{{ film.imdb_id | urlencode }}">{{ film.title }}</a>{% if film.year %} <span class="seen-year">{{ film.year }}</span>{% endif %}</span>
+        <form action="/account/seen/remove" method="post">
+          <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
+          <input type="hidden" name="imdb_id" value="{{ film.imdb_id }}">
+          <button type="submit" class="share-btn">Not seen</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <section class="auth-card account-section">
     <h2 class="account-heading">Your data</h2>
     <p class="account-note">
       {{ counts.searches }} searches, {{ counts.ratings }} ratings and {{ counts.saved }} saved films
@@ -92,7 +121,7 @@
   <section class="auth-card account-section account-danger">
     <h2 class="account-heading">Delete account</h2>
     <p class="account-note">
-      Permanently deletes your account, search history, ratings and watchlist. This cannot be undone.
+      Permanently deletes your account, search history, ratings, watchlist and seen films. This cannot be undone.
     </p>
     <form action="/account/delete" method="post" class="auth-form"
           onsubmit="return confirm('Delete your account and all of its data? This cannot be undone.');">

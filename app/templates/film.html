@@ -61,6 +61,7 @@
         <a class="btn btn-imdb" rel="noopener" target="_blank" href="https://www.imdb.com/title/{{ film.imdb_id | urlencode }}/">View on IMDb</a>
         {% if user %}
         <button type="button" class="share-btn" id="film-save" aria-pressed="{{ 'true' if saved else 'false' }}">{{ "Saved ✓" if saved else "Save to watchlist" }}</button>
+        <button type="button" class="share-btn" id="film-seen" aria-pressed="{{ 'true' if seen else 'false' }}" title="Leave this film out of my results">{{ "Seen ✓" if seen else "Seen it" }}</button>
         {% else %}
         <a class="share-btn" href="/auth/login">Sign in to save or rate</a>
         {% endif %}
@@ -135,6 +136,13 @@
           });
         }).catch(function(){});
     });
+  });
+  var seen = document.getElementById('film-seen');
+  seen.addEventListener('click', function(){
+    post('/api/seen', {imdb_id: film.imdb_id}).then(function(data){
+      seen.textContent = data.seen ? 'Seen \u2713' : 'Seen it';
+      seen.setAttribute('aria-pressed', data.seen ? 'true' : 'false');
+    }).catch(function(){});
   });
   var save = document.getElementById('film-save');
   save.addEventListener('click', function(){

@@ -171,6 +171,10 @@ Anonymous usage logging: a visitor opened, clicked through to, or saved a film.
 result set that this same visitor was shown, and a film in it. Response:
 `{"status": "recorded" | "duplicate" | "ignored"}`.
 
+### `POST /api/seen`
+
+Signed-in only. Body `{"imdb_id": "tt..."}`. Marks the film as seen, or removes the mark if it is there; answers `{"imdb_id", "seen"}`. Seen films (and rated ones) are left out of that user's results unless they turned the setting off on the account page.
+
 ### `POST /watchlist/toggle`
 
 Save a film, or remove it if already saved. Requires sign-in.

@@ -135,6 +135,9 @@
         {% if user %}
         <button type="button" class="card-act card-save" aria-pressed="false" title="Save to watchlist"
                 aria-label="Save {{ m.title }} to your watchlist"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.75A1.75 1.75 0 0 0 3.25 4.5v12.4a.75.75 0 0 0 1.2.6L10 13.34l5.55 4.16a.75.75 0 0 0 1.2-.6V4.5A1.75 1.75 0 0 0 15 2.75H5Z"/></svg></button>
+        {# No opinion, only "show me something else": hidden from later searches. #}
+        <button type="button" class="card-act card-rate card-seen" aria-pressed="false" title="Seen it"
+                aria-label="Mark {{ m.title }} as seen"><span aria-hidden="true">&#10003;</span></button>
         <button type="button" class="card-act card-rate card-like" data-rating="1" aria-pressed="false" title="Like"
                 aria-label="Like {{ m.title }}"><span aria-hidden="true">&#9650;</span></button>
         <button type="button" class="card-act card-rate card-dislike" data-rating="-1" aria-pressed="false" title="Dislike"
@@ -157,6 +160,9 @@
      the data is a snapshot, so it carries its date. #}
   {% if movies | selectattr("streams_on") | list %}
   <p class="provider-note stream-note">Streaming in {{ watch_region }} as of {{ providers_as_of }}. Data by JustWatch, via TMDB. Open a film to change the region.</p>
+  {% endif %}
+  {% if hidden_count %}
+  <p class="provider-note stream-note">Films you have seen are left out. <a href="/account/">Change this in your account.</a></p>
   {% endif %}
   {# One click on the whole set. Per-film ratings sit behind the modal and
      almost nobody leaves them; this is the signal the eval can actually use. #}
@@ -334,6 +340,7 @@ var MOVIES = [
 
 var IS_LOGGED_IN = {{ "true" if user else "false" }};
 var SAVED_IDS = new Set({{ (saved_ids or []) | tojson }});
+var SEEN_IDS = new Set({{ seen_marked | tojson }});
 var MOOD = {{ mood | tojson }};
 var REGIONS = {{ regions | tojson }};
 var WATCH_REGION = {{ watch_region | tojson }};
@@ -386,6 +393,30 @@ function showSaved(imdbId){
   if(btn && MOVIES[_currentIdx] && MOVIES[_currentIdx].imdb_id === imdbId){
     btn.textContent = saved ? 'Saved \u2713' : 'Save to watchlist';
   }
+}
+
+// "Seen it", from a card or from the dialog. The film stays on this page;
+// it is left out of the searches that follow.
+function showSeen(imdbId){
+  var seen = SEEN_IDS.has(imdbId), box = cardActions(imdbId);
+  if(box) press(box.querySelector('.card-seen'), seen);
+  var btn = document.getElementById('seen-btn');
+  if(btn && MOVIES[_currentIdx] && MOVIES[_currentIdx].imdb_id === imdbId){
+    btn.textContent = seen ? 'Seen \u2713' : 'Seen it';
+  }
+}
+
+function toggleSeen(imdbId){
+  fetch('/api/seen', {
+    method: 'POST',
+    headers: csrfHeaders({'Content-Type': 'application/json'}),
+    body: JSON.stringify({imdb_id: imdbId})
+  }).then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function(data){
+      if(data.seen) SEEN_IDS.add(imdbId); else SEEN_IDS.delete(imdbId);
+      showSeen(imdbId);
+    })
+    .catch(function(){});
 }
 
 function toggleSaved(imdbId){
@@ -635,6 +666,8 @@ function openDetail(idx){
     var saved = SAVED_IDS.has(m.imdb_id);
     actions += '<button type="button" class="share-btn" id="save-btn">' +
                (saved ? 'Saved \u2713' : 'Save to watchlist') + '</button>';
+    actions += '<button type="button" class="share-btn" id="seen-btn">' +
+               (SEEN_IDS.has(m.imdb_id) ? 'Seen \u2713' : 'Seen it') + '</button>';
   }
   document.getElementById('modal-actions').innerHTML = actions;
   // Bound as a listener rather than an inline onclick, so the id never has to
@@ -643,6 +676,8 @@ function openDetail(idx){
   if(imdbLink) imdbLink.addEventListener('click', function(){ logInteraction(m.imdb_id, 'imdb_click'); });
   var saveBtn = document.getElementById('save-btn');
   if(saveBtn) saveBtn.addEventListener('click', function(){ toggleSaved(m.imdb_id); });
+  var seenBtn = document.getElementById('seen-btn');
+  if(seenBtn) seenBtn.addEventListener('click', function(){ toggleSeen(m.imdb_id); });
 
   modal.classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -717,6 +752,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(feedbackState[id] !== 0) showRating(id, feedbackState[id]);
   }
   SAVED_IDS.forEach(showSaved);
+  SEEN_IDS.forEach(showSeen);
   var grid = document.querySelector('.grid');
   if(grid) grid.addEventListener('click', function(e){
     var btn = e.target.closest ? e.target.closest('button.card-act') : null;
@@ -724,6 +760,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var imdbId = btn.parentNode.getAttribute('data-id');
     if(!isImdbId(imdbId)) return;
     if(btn.classList.contains('card-save')) toggleSaved(imdbId);
+    else if(btn.classList.contains('card-seen')) toggleSeen(imdbId);
     else sendFeedback(imdbId, Number(btn.getAttribute('data-rating')));
   });
 });
