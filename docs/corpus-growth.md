@@ -65,6 +65,14 @@ At 40 films a day the half-way test trips again when predicted films reach the n
 
 `eval/judgments.json` holds grades for specific films. A new film that reaches a page has no grade and scores zero, so the benchmark's numbers fall as the catalogue grows whether or not the pages got worse. After a batch: `make eval-pool`, grade the listed films, add them, then score. Do not compare a score taken before a batch with one taken after it without doing that.
 
+To compare two rankers without judging first, score both on a dated catalogue. Every film carries `added_on` (the day it entered the corpus; the growth script sets it), and
+
+```bash
+python scripts/graded_eval.py score --as-of 2026-11-20
+```
+
+ranks over the films present on that date, the last day the whole catalogue was judged. `pool` and `titles` take the same option. Only the film list is dated: tags and film data are today's. This keeps growth out of a comparison; it does not say whether the new films are good recommendations, which still needs them judged.
+
 ## Does a bigger catalogue recommend better?
 
 Measured on the first growth, 500 to 650 films (100 from the most-voted list, 55 from the best-rated, 5 removed by the family rule), after grading the 199 films the larger catalogue brought onto pages. As served, five draws per query, the same judgments for both:

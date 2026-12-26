@@ -129,3 +129,36 @@ def test_every_arm_goes_through_the_request_path(monkeypatch: pytest.MonkeyPatch
     rankers["served"]("a mood", "unified", 3)
     assert [c["temperature"] for c in calls] == [0.0, 0.0, 1.0]
     assert [c.get("keep_internal", False) for c in calls] == [False, True, True]
+
+
+def test_as_of_ranks_over_the_films_present_on_that_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Growth adds unjudged films; a dated catalogue keeps them out of a
+    comparison of rankers (#144)."""
+    import numpy as np
+
+    import app.services.corpus as corpus_mod
+    import app.services.unified_recommender as unified
+
+    films = [
+        {"imdb_id": "tt1", "title": "Old", "added_on": "2026-08-16"},
+        {"imdb_id": "tt2", "title": "Grown", "added_on": "2026-12-01"},
+        {"imdb_id": "tt3", "title": "Older", "added_on": "2026-08-16"},
+    ]
+    vectors = np.eye(3, dtype=np.float32)
+    monkeypatch.setattr(corpus_mod, "get_corpus_and_embeddings", lambda: (films, vectors))
+    monkeypatch.setattr(corpus_mod, "_RUNTIME_CACHE", {})
+    monkeypatch.setattr(unified, "_CORPUS_STATS_CACHE", {})
+
+    corpus, embeddings = graded_eval.load_ranking_inputs("2026-11-20")
+    assert [m["imdb_id"] for m in corpus] == ["tt1", "tt3"]
+    assert embeddings.tolist() == [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]
+    assert corpus_mod._RUNTIME_CACHE["corpus"] == corpus  # what the request path will read
+    assert len(graded_eval.load_ranking_inputs()[0]) == 3
+
+
+def test_every_corpus_film_says_when_it_was_added() -> None:
+    corpus = load_corpus()
+    if not corpus:
+        pytest.skip("corpus not built in this environment")
+    undated = [m["title"] for m in corpus if not m.get("added_on")]
+    assert not undated, f"films without added_on: {undated[:5]}"
