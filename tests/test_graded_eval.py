@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import json
 import math
+from typing import Any
 
 import pytest
 
 from app.services.corpus import load_corpus
+from scripts import graded_eval
 from scripts.graded_eval import (
     JUDGMENTS_FILE,
     bootstrap_ci,
@@ -105,3 +107,25 @@ def test_every_scoreable_mood_was_judged() -> None:
     judgments = load_judgments()
     missing = [m for m in moods["hand"] + moods["pooled"] if not judgments.get(m)]
     assert not missing, f"moods with no judgments: {missing}"
+
+
+def test_every_arm_goes_through_the_request_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The deterministic arms once called the search directly and skipped pool
+    widening, so they measured a ranker nobody is served (#142)."""
+    import app.services.recommender as recommender
+    import app.services.unified_recommender as unified
+
+    calls: list[dict[str, Any]] = []
+
+    def fake_request_path(**kwargs: Any) -> list[dict[str, Any]]:
+        calls.append(kwargs)
+        return [{"imdb_id": "tt1"}]
+
+    monkeypatch.setattr(recommender, "recommend_movies_advanced", fake_request_path)
+    monkeypatch.setattr(unified, "recommend_unified_semantic", lambda **kwargs: kwargs["items"])
+    rankers = graded_eval.make_rankers()
+    rankers["semantic"]("a mood")
+    rankers["unified"]("a mood")
+    rankers["served"]("a mood", "unified", 3)
+    assert [c["temperature"] for c in calls] == [0.0, 0.0, 1.0]
+    assert [c.get("keep_internal", False) for c in calls] == [False, True, True]

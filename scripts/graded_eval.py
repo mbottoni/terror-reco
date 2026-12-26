@@ -121,56 +121,51 @@ def _ids(films: list[dict[str, Any]]) -> list[str]:
     return [str(f.get("imdb_id")) for f in films]
 
 
-def make_rankers(
-    corpus: list[dict[str, Any]], embeddings: np.ndarray
-) -> dict[str, Callable[..., list[dict[str, Any]]]]:
-    """The production ranking functions, wrapped to take a mood."""
-    from app.services.corpus import semantic_search
+def make_rankers() -> dict[str, Callable[..., list[dict[str, Any]]]]:
+    """The production ranking functions, wrapped to take a mood.
+
+    Every arm goes through ``recommend_movies_advanced`` as the route does, so
+    the deterministic arms and the "as served" ones differ in randomness and
+    nothing else. They once called ``semantic_search`` directly and so skipped
+    whatever the request path adds: the pool widening, and before that a
+    random draw from the top 18 (#142, #119).
+    """
+    from app.services.recommender import recommend_movies_advanced
     from app.services.unified_recommender import recommend_unified_semantic
 
-    def candidates(mood: str, temperature: float, seed: int | None) -> list[dict[str, Any]]:
-        found = semantic_search(
-            mood, corpus, embeddings, top_k=POOL_K, temperature=temperature, seed=seed
-        )
-        # The private ``_embedding_row`` hints are kept, as on the request path:
-        # without them the re-ranker encodes all 60 candidates again per call.
-        return found
-
-    def semantic(mood: str, limit: int = K) -> list[dict[str, Any]]:
-        return candidates(mood, 0.0, None)[:limit]
-
-    def unified(
+    def page(
         mood: str,
+        strategy: str,
         limit: int = K,
         weights: dict[str, float] | None = None,
         temperature: float = 0.0,
         seed: int = 0,
     ) -> list[dict[str, Any]]:
-        pool = candidates(mood, temperature, seed if temperature > 0 else None)
+        if strategy == "semantic":
+            return recommend_movies_advanced(
+                mood=mood, limit=limit, seed=seed, temperature=temperature
+            )
+        # The private ``_embedding_row`` hints are kept, as on the request path:
+        # without them the re-ranker encodes all 60 candidates again per call.
+        pool = recommend_movies_advanced(
+            mood=mood, limit=POOL_K, seed=seed, temperature=temperature, keep_internal=True
+        )
         ranked: list[dict[str, Any]] = recommend_unified_semantic(
-            mood=mood, items=pool, limit=limit, weights=weights, temperature=temperature, seed=seed
+            mood=mood, items=pool, limit=limit, weights=weights, seed=seed, temperature=temperature
         )
         return ranked
+
+    def semantic(mood: str, limit: int = K) -> list[dict[str, Any]]:
+        return page(mood, "semantic", limit)
+
+    def unified(
+        mood: str, limit: int = K, weights: dict[str, float] | None = None
+    ) -> list[dict[str, Any]]:
+        return page(mood, "unified", limit, weights)
 
     def served(mood: str, strategy: str, seed: int) -> list[dict[str, Any]]:
-        """Exactly what a visitor gets: the request path's calls, randomness on.
-
-        The arms above call the ranking functions directly. This one goes
-        through ``recommend_movies_advanced`` as the route does, so anything
-        that function adds (it once drew the page at random from the top 18)
-        is measured and not assumed away.
-        """
-        from app.services.recommender import recommend_movies_advanced
-
-        if strategy == "semantic":
-            return recommend_movies_advanced(mood=mood, limit=K, seed=seed, temperature=1.0)
-        pool = recommend_movies_advanced(
-            mood=mood, limit=POOL_K, seed=seed, temperature=1.0, keep_internal=True
-        )
-        ranked: list[dict[str, Any]] = recommend_unified_semantic(
-            mood=mood, items=pool, limit=K, seed=seed, temperature=1.0
-        )
-        return ranked
+        """Exactly what a visitor gets: randomness on."""
+        return page(mood, strategy, temperature=1.0, seed=seed)
 
     return {"semantic": semantic, "unified": unified, "served": served}
 
@@ -194,7 +189,7 @@ def build_pool(weights: dict[str, float] | None = None) -> dict[str, list[dict[s
     for the moods that have them.
     """
     corpus, embeddings = load_ranking_inputs()
-    rankers = make_rankers(corpus, embeddings)
+    rankers = make_rankers()
     moods = load_moods()
     hand_gold = {case["mood"]: case["gold"] for case in gold_cases()}
     by_id = {str(m["imdb_id"]): m for m in corpus}
@@ -207,7 +202,6 @@ def build_pool(weights: dict[str, float] | None = None) -> dict[str, list[dict[s
         ids += _ids(rankers["unified"](mood, POOL_DEPTH))
         ids += _ids(rankers["unified"](mood, 8, weights=KEYWORD_ONLY))
         for seed in range(5):
-            ids += _ids(rankers["unified"](mood, K, temperature=1.0, seed=seed))
             ids += _ids(rankers["served"](mood, "unified", seed))
         if weights:
             ids += _ids(rankers["unified"](mood, POOL_DEPTH, weights=weights))
@@ -288,21 +282,11 @@ def cmd_score(args: argparse.Namespace) -> int:
         print(f"No judgments in {JUDGMENTS_FILE}. Run `pool`, judge the films, then score.")
         return 1
     corpus, embeddings = load_ranking_inputs()
-    rankers = make_rankers(corpus, embeddings)
+    rankers = make_rankers()
 
     arms: dict[str, dict[str, dict[str, float]]] = {
         "semantic (det.)": score_arm(rankers["semantic"], moods, judgments),
         "unified (det.)": score_arm(rankers["unified"], moods, judgments),
-        f"unified (noisy, n={args.runs})": _average_runs(
-            [
-                score_arm(
-                    lambda mood, s=seed: rankers["unified"](mood, temperature=1.0, seed=s),
-                    moods,
-                    judgments,
-                )
-                for seed in range(args.runs)
-            ]
-        ),
     }
     for strategy in ("semantic", "unified"):
         arms[f"{strategy}, as served (n={args.runs})"] = _average_runs(
@@ -343,20 +327,22 @@ def cmd_score(args: argparse.Namespace) -> int:
     print("\n  PAIRED differences in ndcg@6 (second minus first), 95% bootstrap CI over moods")
     print("  " + "-" * 86)
     _print_paired("semantic -> unified (det.)", arms[names[0]], arms[names[1]])
-    _print_paired("unified det. -> noisy", arms[names[1]], arms[names[2]])
-    _print_paired("as served: semantic -> unified", arms[names[3]], arms[names[4]])
+    _print_paired("unified det. -> as served", arms[names[1]], arms[names[3]])
+    _print_paired("as served: semantic -> unified", arms[names[2]], arms[names[3]])
     if compare:
-        _print_paired("unified (det.) -> variant", arms[names[1]], arms[names[5]])
+        _print_paired("unified (det.) -> variant", arms[names[1]], arms[names[4]])
 
     if args.per_mood:
-        print(f"\n  {'mood':<52}{'semantic':>9}{'unified':>9}{'judged':>8}{'2s':>5}")
+        print(f"\n  {'mood':<46}{'semantic':>9}{'unified':>9}{'served':>8}{'judged':>8}{'2s':>5}")
         print("  " + "-" * 86)
         for mood in moods:
             twos = sum(1 for g in judgments[mood].values() if g == 2)
             print(
-                f"  {mood[:50]:<52}{arms[names[0]][mood]['ndcg']:>9.3f}"
-                f"{arms[names[1]][mood]['ndcg']:>9.3f}{len(judgments[mood]):>8}{twos:>5}"
+                f"  {mood[:44]:<46}{arms[names[0]][mood]['ndcg']:>9.3f}"
+                f"{arms[names[1]][mood]['ndcg']:>9.3f}{arms[names[3]][mood]['ndcg']:>8.3f}"
+                f"{len(judgments[mood]):>8}{twos:>5}"
             )
+        print("\n  semantic, unified: without randomness.  served: unified as served.")
     return 0
 
 
@@ -434,7 +420,7 @@ def cmd_titles(args: argparse.Namespace) -> int:
         print("No judged title queries.")
         return 1
     corpus, embeddings = load_ranking_inputs()
-    rankers = make_rankers(corpus, embeddings)
+    rankers = make_rankers()
     shipped = (tr.ENABLED, tr.USE_FILM_VECTOR, tr.FILM_SHARE, tr.KEYWORDS_FROM_FILM)
 
     def arms_for(label: str) -> dict[str, dict[str, dict[str, float]]]:
