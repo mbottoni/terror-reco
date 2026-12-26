@@ -315,6 +315,7 @@ button,select{cursor:pointer}
 }
 .share-btn:hover{border-color:rgba(255,255,255,.3);color:var(--text);background:var(--surface-2)}
 .share-btn svg{width:15px;height:15px}
+.film-tags{margin:0 0 20px}
 .show-more{text-align:center;margin:28px 0 0}
 #more{scroll-margin-top:24px}
 .shared-note,.named-note{font-size:.875rem;color:var(--text-2);margin:0 0 20px;padding:10px 14px;border-left:2px solid var(--red);background:linear-gradient(90deg,var(--red-tint),transparent 70%);border-radius:0 var(--r-sm) var(--r-sm) 0}
