@@ -80,14 +80,32 @@ def _set_flash(request: Request, message: str, kind: str = "success") -> None:
     request.session["flash_type"] = kind
 
 
+RETURN_TO_KEY = "return_to"
+
+
+def _results_page(path: str | None) -> str | None:
+    """*path* if it is a results page on this site, else nothing.
+
+    The only place sign-in returns to. An allow-list of one, so a crafted
+    link cannot send someone who just signed in to another site.
+    """
+    return path if path and path.startswith("/recommend?") and len(path) <= 1000 else None
+
+
 router = APIRouter(prefix="/auth")
 
 
 @router.get("/login", response_class=HTMLResponse, response_model=None)
-async def login_form(request: Request, db: Session = Depends(get_db)) -> Response:
+async def login_form(
+    request: Request, next: str | None = None, db: Session = Depends(get_db)
+) -> Response:
     # Redirect if already logged in
     if get_current_user(request, db):
-        return RedirectResponse(url="/", status_code=303)
+        return RedirectResponse(url=_results_page(next) or "/", status_code=303)
+    # Remembered in the session, not in the form: "Sign in to save" on a
+    # results page comes back to those results.
+    if _results_page(next):
+        request.session[RETURN_TO_KEY] = next
 
     csrf = session_csrf_token(request)
     flash = request.session.pop("flash", None)
@@ -154,10 +172,12 @@ async def login(
         )
         return RedirectResponse(url="/auth/login", status_code=303)
 
+    # Read before the session is cleared, and checked again on the way out.
+    return_to = _results_page(request.session.get(RETURN_TO_KEY))
     start_session(request, user)
     logger.info("LOGIN OK: user_id=%s", user.id)
     _set_flash(request, "Signed in successfully.")
-    return RedirectResponse(url="/", status_code=303)
+    return RedirectResponse(url=return_to or "/", status_code=303)
 
 
 @router.get("/register", response_class=HTMLResponse, response_model=None)

@@ -62,7 +62,7 @@ def demotions(monkeypatch: pytest.MonkeyPatch) -> list[set[str]]:
 
 
 def _titles(page: str) -> list[str]:
-    return re.findall(r'<h2 class="card-title">([^<]+)</h2>', page)
+    return re.findall(r'class="card-open"[^>]*>([^<]+)</button>', page)
 
 
 def _search(client: Any, mood: str = "folk horror", **params: Any) -> list[str]:
