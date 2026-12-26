@@ -215,7 +215,11 @@ def find_title_references(query: str, corpus: list[dict[str, Any]]) -> TitleRefe
     year = _year_after(core, len(core) - 1) if len(core) > 1 else None
     if year is not None:
         core = core[:-1]
-    whole = _match_at(core, 0, index, fuzzy=True) if core else None
+    # No guessing at a spelling when the query opens with a cue: "like
+    # frankenstein" is nearer to "I, Frankenstein" than to nothing, and step 2
+    # finds the title it really names.
+    cued = any(core[: len(cue.split())] == cue.split() for cue in _CUES_BEFORE)
+    whole = _match_at(core, 0, index, fuzzy=not cued) if core else None
     if whole and whole[0] == len(core):
         single_common = len(core) == 1 and core[0] in COMMON_WORD_TITLES and year is None
         if not single_common:
@@ -315,6 +319,11 @@ def _reference(
         residual=residual,
         query=query,
     )
+
+
+def reference_to(row: int, corpus: list[dict[str, Any]]) -> TitleReference:
+    """The reference a query naming exactly the film at *row* would give."""
+    return _reference([row], corpus, "", "")
 
 
 def reference_vector(

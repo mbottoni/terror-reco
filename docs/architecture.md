@@ -116,7 +116,8 @@ No network I/O. The corpus is built offline.
 `recommend_movies_advanced()` resolves the query against the whole corpus,
 filters the corpus, runs semantic search, keeps one film per franchise and
 returns the top of that ranking. Repeat searches vary through score noise and
-by demoting films just shown. It also provides `similar_movies()`,
+by demoting films just shown. It also provides `similar_movies()`
+("more like this", answered as a `like <title>` search),
 `films_by_ids()` (shared links), `explain_match()` (the tag and keyword chips
 on each card) and `films_without_each_filter()` (the empty-state explanation).
 

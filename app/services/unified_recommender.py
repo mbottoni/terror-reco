@@ -633,7 +633,9 @@ def compute_signals(
     from .corpus import embedding_text, embeddings_for, get_corpus_and_embeddings
     from .title_reference import find_title_references, keyword_query, reference_vector
 
-    mood_vec = embed_query(mood)
+    # Left unset until needed: a query that only names a film is answered
+    # from that film's stored vector, with no encode at all.
+    mood_vec: np.ndarray | None = None
     keyword_text = mood
     like_tags: set[str] | None = None
     plot_vecs = None
@@ -650,9 +652,11 @@ def compute_signals(
                 like_tags = {t for row in reference.rows for t in _item_tags(corpus[row])}
     except Exception:  # noqa: BLE001 - never fail ranking over a cache miss
         plot_vecs = None
-        mood_vec = embed_query(mood)
+        mood_vec = None
         keyword_text = mood
         like_tags = None
+    if mood_vec is None:
+        mood_vec = embed_query(mood)
 
     # A query that names a film is matched on that film's tags instead.
     intent = query_intent(mood) if like_tags is None else None
