@@ -15,7 +15,7 @@ make format      # ruff --fix + black, never fails
 make docker      # build + run container
 make grow        # add the next 40 horror films the corpus lacks
 make tag         # write out films with predicted tags, with the prompt for a proper tagging pass
-make corpus      # rebuild the 500-film base corpus (resumable; see the warning under Corpus building)
+make corpus      # rebuild the 500-film base corpus (resumable; keeps films added by growth)
 make eval        # score against the hand-written gold set
 make eval-graded # score against the graded judgments (55 moods)
 make eval-pool   # list films the rankers return that have no grade yet
@@ -68,7 +68,7 @@ Three things about this pipeline are load-bearing:
 
 **The catalogue grows by itself.** `scripts/grow_corpus.py` (`make grow`, and daily in `.github/workflows/grow-corpus.yml`) adds the next horror films the corpus lacks, alternating TMDB's most-voted and best-rated lists, within OMDb's free 1,000 requests a day (default budget 200 a run). Rules for inclusion and the 90-day memory of declined films are in `rejection_reason()` and `data/corpus_growth.json`. New films get **predicted** tags (`scripts/tag_predictor.py`, about 55% right on new films, listed under `predicted` in the tag file) until a proper pass replaces them (`make tag`, then `scripts/tag_pass.py apply`; growth stops committing once predicted films outnumber the properly tagged ones). The workflow commits to `main` with the workflow token, which does not trigger CI, so it starts `ci.yml` itself (`workflow_dispatch`); `ci.yml` deploys on any event that is not a pull request. **A grown corpus invalidates benchmark comparisons until the new films are judged** (`make eval-pool`). See `docs/corpus-growth.md`.
 
-**`make corpus` would undo growth.** `build_corpus.py` writes out the films in its own checkpoint (`_merge_with_existing()` restores fields for those films, it does not keep films the checkpoint lacks), and `grow_corpus.py` does not write to that checkpoint. Run on the grown corpus it would drop every film growth added. Use `make grow` to add films.
+**`make corpus` keeps grown films.** `build_corpus.py` builds from its own checkpoint, which `grow_corpus.py` never writes to; `_merge_with_existing()` keeps every film on disk that the checkpoint lacks, and a test holds it to that. Use `make grow` to add films.
 
 The build checkpoints to `data/.corpus_build_state.json` after every stage and every 50 records; `--resume` skips completed work. Embeddings are keyed on a **content hash** of the embedded text (`corpus_fingerprint()`), so editing plot text invalidates the cache even when the film count is unchanged.
 

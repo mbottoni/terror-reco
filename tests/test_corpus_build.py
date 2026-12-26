@@ -271,3 +271,18 @@ class TestKeywordVectorMix:
         before = corpus_mod.corpus_fingerprint(films)
         monkeypatch.setattr(corpus_mod, "EMBEDDING_RECIPE", "something-else")
         assert corpus_mod.corpus_fingerprint(films) != before
+
+
+def test_a_rebuild_keeps_films_the_checkpoint_lacks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Growth adds films without touching the build checkpoint; a rebuild that
+    wrote only the checkpoint's films would drop them (#153)."""
+    from scripts import build_corpus
+
+    on_disk = [
+        {"imdb_id": "tt1", "title": "Built", "keywords": "ghost"},
+        {"imdb_id": "tt2", "title": "Grown", "keywords": "witch"},
+    ]
+    monkeypatch.setattr(build_corpus, "load_corpus", lambda: on_disk)
+    merged = build_corpus._merge_with_existing([{"imdb_id": "tt1", "title": "Built"}])
+    assert len(merged) >= len(on_disk)
+    assert {m["imdb_id"]: m.get("keywords") for m in merged} == {"tt1": "ghost", "tt2": "witch"}
