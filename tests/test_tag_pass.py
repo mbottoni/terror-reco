@@ -16,7 +16,10 @@ def _data() -> dict[str, Any]:
         "about": "x",
         "vocabulary": {
             "tone": [{"tag": "campy", "means": "knowingly silly"}],
-            "threat": [{"tag": "zombies", "means": "the dead"}, {"tag": "ghosts", "means": "spirits"}],
+            "threat": [
+                {"tag": "zombies", "means": "the dead"},
+                {"tag": "ghosts", "means": "spirits"},
+            ],
         },
         "tags": {"tt1": ["campy"], "tt2": ["campy", "ghosts"], "tt3": ["ghosts"]},
         "predicted": ["tt2", "tt3"],

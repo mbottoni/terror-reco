@@ -40,7 +40,26 @@ Measured by leaving each of the 500 out and predicting it from the rest:
 
 On the first 95 films it was really used on, tagged properly afterwards, 54% of its tags were confirmed: worse than the estimate, because new films are less like the catalogue than the catalogue is like itself.
 
-So the predictor keeps few: the agreed tags, topped up to three, six at most. Predicted films are listed under `predicted` in `data/film_tags.json`. **They are a stopgap.** Replace them with a proper pass from time to time (the first 150 added films were tagged that way on the day they were added); a test fails when predicted films outnumber the properly tagged ones.
+So the predictor keeps few: the agreed tags, topped up to three, six at most. Predicted films are listed under `predicted` in `data/film_tags.json`. **They are a stopgap**; a test fails when predicted films outnumber the properly tagged ones, and from then on the daily run commits nothing.
+
+## The proper tagging pass
+
+`scripts/tag_pass.py` replaces the guesses. It calls no model itself, so it needs no API key and costs nothing to run:
+
+```bash
+make tag                                                   # brief.md + batch_NN.json in data/tag_pass/
+# an AI model answers each batch, following brief.md, into answers_NN.json
+python scripts/tag_pass.py apply data/tag_pass/answers_*.json
+```
+
+`brief.md` is the prompt (the instructions plus the vocabulary with each tag's meaning); a batch is 80 films. In a Claude Code session: one agent per batch, each told to read the brief and its batch and write `answers_NN.json`. `apply` refuses the whole pass if any answer uses a tag outside the vocabulary, then writes the tags, clears the films from `predicted`, and adds a line to `tag_passes` in `data/corpus_growth.json` saying how many predicted tags the pass confirmed. Commit both files.
+
+| Pass | Films | Predicted tags confirmed |
+|---|---|---|
+| 2026-11-20 (by hand, before the script) | 95 | 54% |
+| 2026-12-26 | 640 | 56% (1,222 of 2,165) |
+
+At 40 films a day the half-way test trips again when predicted films reach the number tagged properly: run the pass every few weeks, well before that.
 
 ## What growth does to the benchmark
 
