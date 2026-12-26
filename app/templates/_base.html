@@ -20,15 +20,7 @@
 <meta name="twitter:title" content="{{ self.og_title() }}">
 <meta name="twitter:description" content="{{ self.og_description() }}">
 <meta name="csrf-token" content="{{ csrf_token(request) }}">
-<script>
-// Headers for a state-changing fetch(): adds the session's CSRF token.
-function csrfHeaders(headers){
-  headers = headers || {};
-  var meta = document.querySelector('meta[name="csrf-token"]');
-  if(meta) headers['X-CSRF-Token'] = meta.content;
-  return headers;
-}
-</script>
+<script src="{{ static_url('base.js') }}" defer></script>
 <link rel="icon" href="{{ static_url('favicon.svg') }}" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="{{ static_url('apple-touch-icon.png') }}">
@@ -59,8 +51,7 @@ function csrfHeaders(headers){
       {% if user is defined and user %}
       <div class="avatar-wrap">
         <button type="button" class="avatar-btn" id="avatar-btn" aria-expanded="false"
-                aria-haspopup="true" aria-controls="avatar-menu" aria-label="Account menu"
-                onclick="toggleAvatar()">{{ user.email[0] }}</button>
+                aria-haspopup="true" aria-controls="avatar-menu" aria-label="Account menu">{{ user.email[0] }}</button>
         <div class="avatar-menu" id="avatar-menu">
           <div class="avatar-menu-header">
             <div class="avatar-menu-label">Signed in as</div>
@@ -93,7 +84,7 @@ function csrfHeaders(headers){
 <main class="page-main" id="main">
   {% block flash_area %}
   {% if flash is defined and flash %}
-  <div class="container" style="padding-top:20px">
+  <div class="container pt-20">
     <div class="flash{% if flash_type is defined and flash_type == 'error' %} flash-error{% endif %}" id="flash-msg" data-type="{{ flash_type|default('success') }}">{{ flash }}</div>
   </div>
   {% endif %}
@@ -117,29 +108,6 @@ function csrfHeaders(headers){
 </footer>
 
 </div>
-<script>
-function toggleAvatar(){
-  var m=document.getElementById('avatar-menu'), b=document.getElementById('avatar-btn');
-  if(!m||!b) return;
-  b.setAttribute('aria-expanded', String(m.classList.toggle('open')));
-}
-function closeAvatar(){
-  var m=document.getElementById('avatar-menu'), b=document.getElementById('avatar-btn');
-  if(m && m.classList.contains('open')){ m.classList.remove('open'); b.setAttribute('aria-expanded','false'); }
-}
-document.addEventListener('click', function(e){
-  var wrap=document.querySelector('.avatar-wrap');
-  if(wrap && !wrap.contains(e.target)) closeAvatar();
-});
-document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeAvatar(); });
-(function(){
-  var f=document.getElementById('flash-msg');
-  if(!f)return;
-  // Error flashes stay visible — only auto-hide success messages
-  if(f.getAttribute('data-type')==='error')return;
-  setTimeout(function(){f.style.opacity='0';f.style.transform='translateY(-8px)';setTimeout(function(){f.remove()},400)},5000);
-})();
-</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -80,7 +81,9 @@ class TestSharedLink:
         self, client: TestClient, ranker_calls: list[dict[str, Any]]
     ) -> None:
         page = client.get("/recommend", params={"mood": "anything"}).text
-        script = page[page.index("function shareResults") :]
+        assert 'id="share-btn"' in page
+        script = (Path(main_mod.TEMPLATES_DIR).parent / "static" / "results.js").read_text()
+        script = script[script.index("function shareResults") :]
         script = script[: script.index("var btn")]
         assert "searchParams.set('ids'" in script and "m.imdb_id" in script
         assert "seed" not in script.replace("A seed would not", "").replace("a seeded request", "")

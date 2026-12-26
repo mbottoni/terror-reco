@@ -749,6 +749,26 @@ async def _rank_films(
     return unified
 
 
+# The film fields the results page's dialog shows.
+_DIALOG_FIELDS = (
+    "title",
+    "overview",
+    "poster_url",
+    "imdb_id",
+    "year",
+    "vote_average",
+    "genre",
+    "director",
+    "actors",
+    "writer",
+    "runtime",
+    "language",
+    "country",
+    "rated",
+    "awards",
+)
+
+
 @app.get("/recommend", response_class=HTMLResponse)
 async def ui_recommendations(
     request: Request,
@@ -935,6 +955,13 @@ async def ui_recommendations(
         )
         signin_url += "?" + urlencode({"next": "/recommend?" + here})
 
+    # A shared set was chosen by someone else, so what a viewer does with it
+    # says nothing about the ranker; it is not measured.
+    result_key = (
+        None
+        if shared or looks_like_bot(request)
+        else record_impression(db, request, mood, strategy_key, movies)
+    )
     return templates.TemplateResponse(
         request,
         "results.html",
@@ -942,13 +969,30 @@ async def ui_recommendations(
             "mood": mood,
             "more_url": more_url,
             "hidden_count": len(hidden),
-            "seen_marked": sorted(marked_seen(db, user)) if user else [],
+            # Everything the page's script needs, rendered as JSON and never
+            # as script: the Content-Security-Policy allows no inline code.
+            "page_data": {
+                "movies": [
+                    {
+                        **{field: m.get(field) or "" for field in _DIALOG_FIELDS},
+                        "match_terms": m.get("match_terms") or [],
+                    }
+                    for m in movies
+                ],
+                "logged_in": bool(user),
+                "saved": saved_ids,
+                "seen": sorted(marked_seen(db, user)) if user else [],
+                "feedback": user_feedback,
+                "mood": mood,
+                "strategy": strategy_key,
+                "regions": list(REGIONS),
+                "watch_region": watch_region,
+                "result_key": result_key,
+            },
             "watch_region": watch_region,
-            "regions": list(REGIONS),
             "providers_as_of": str(load_providers().get("fetched_at") or "")[:10],
             "signin_url": signin_url,
             "kept_count": len(kept),
-            "saved_ids": saved_ids,
             "movies": movies,
             "strategy": strategy_key,
             "strategy_label": STRATEGY_LABELS[strategy_key],
@@ -956,16 +1000,8 @@ async def ui_recommendations(
             "is_shared": bool(shared),
             "named_films": [] if shared else _named_films(mood),
             "relief": relief,
-            # A shared set was chosen by someone else, so what a viewer does
-            # with it says nothing about the ranker; it is not measured.
-            "result_key": (
-                None
-                if shared or looks_like_bot(request)
-                else record_impression(db, request, mood, strategy_key, movies)
-            ),
             "refine": refine,
             "user": user,
-            "user_feedback": user_feedback,
         },
     )
 

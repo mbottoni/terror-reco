@@ -16,7 +16,7 @@
     <p class="auth-subtitle">Sign in to save your search history</p>
 
     {% if flash %}
-    <div class="flash{% if flash_type == 'error' %} flash-error{% endif %}" style="margin-bottom:20px">{{ flash }}</div>
+    <div class="flash{% if flash_type == 'error' %} flash-error{% endif %} mb-20">{{ flash }}</div>
     {% endif %}
 
     {% if google_enabled() %}
@@ -40,7 +40,7 @@
         <label for="password">Password</label>
         <div class="input-wrap">
           <input id="password" type="password" name="password" placeholder="Your password" required autocomplete="current-password">
-          <button type="button" class="pw-toggle" onclick="togglePw('password',this)" aria-label="Show password">
+          <button type="button" class="pw-toggle" data-target="password" aria-label="Show password">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
@@ -53,46 +53,15 @@
       </button>
     </form>
 
-    <p class="auth-footer" style="margin-top:14px"><a href="/auth/forgot">Forgot your password?</a></p>
+    <p class="auth-footer mt-14"><a href="/auth/forgot">Forgot your password?</a></p>
 
     <div class="auth-divider"><span>or</span></div>
 
-    <p class="auth-footer" style="margin-top:0">New to TerrorReco? <a href="/auth/register">Create an account</a></p>
+    <p class="auth-footer mt-0">New to TerrorReco? <a href="/auth/register">Create an account</a></p>
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-function togglePw(id,btn){
-  var inp=document.getElementById(id);
-  var show=inp.type==='password';
-  inp.type=show?'text':'password';
-  btn.setAttribute('aria-label',show?'Hide password':'Show password');
-  btn.style.color=show?'#9c9caa':'#555566';
-}
-
-document.getElementById('login-form').addEventListener('submit',function(e){
-  var ok=true;
-  var eg=document.getElementById('email-group');
-  var pg=document.getElementById('pw-group');
-  var email=document.getElementById('email');
-  var pw=document.getElementById('password');
-
-  eg.classList.remove('has-error');
-  pg.classList.remove('has-error');
-
-  if(!email.value||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)){
-    eg.classList.add('has-error');ok=false;
-  }
-  if(!pw.value){
-    pg.classList.add('has-error');ok=false;
-  }
-
-  if(!ok){e.preventDefault();return}
-
-  var btn=document.getElementById('submit-btn');
-  btn.classList.add('btn-loading');
-});
-</script>
+<script src="{{ static_url('auth.js') }}" defer></script>
 {% endblock %}

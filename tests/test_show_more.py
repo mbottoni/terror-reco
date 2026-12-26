@@ -17,7 +17,7 @@ MOOD = "haunted house"
 
 
 def _ids(page: str) -> list[str]:
-    return re.findall(r'imdb_id: "(tt\d+)"', page)
+    return re.findall(r'"imdb_id": "(tt\d+)"', page)
 
 
 def _more_url(page: str) -> str | None:

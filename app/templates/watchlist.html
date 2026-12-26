@@ -9,7 +9,7 @@
   <p class="page-subtitle">Films you saved for later.</p>
 
   {% if flash %}
-  <div class="flash{% if flash_type == 'error' %} flash-error{% endif %}" style="margin-bottom:20px">{{ flash }}</div>
+  <div class="flash{% if flash_type == 'error' %} flash-error{% endif %} mb-20">{{ flash }}</div>
   {% endif %}
 
   {# Sharing. Private unless published; unpublishing kills the link for good. #}
@@ -42,7 +42,7 @@
       <button type="submit" class="btn btn-primary">{% if public_list %}Save changes{% else %}Publish list{% endif %}</button>
     </form>
     {% if public_list %}
-    <form action="/watchlist/unpublish" method="post" style="margin-top:10px">
+    <form class="mt-10" action="/watchlist/unpublish" method="post">
       <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
       <button type="submit" class="btn btn-danger">Make private</button>
     </form>
@@ -70,8 +70,7 @@
         <div class="watchlist-actions">
           <a class="card-noscript-link" rel="noopener" target="_blank"
              href="https://www.imdb.com/title/{{ item.imdb_id | urlencode }}/">IMDb</a>
-          <button type="button" class="share-btn"
-                  onclick="removeSaved(this, '{{ item.imdb_id }}')">Remove</button>
+          <button type="button" class="share-btn" data-remove="{{ item.imdb_id }}">Remove</button>
         </div>
       </div>
     </li>
@@ -81,29 +80,12 @@
   <div class="empty-state">
     <div class="empty-state-icon">Nothing saved yet.</div>
     <p>Open a film and choose Save to watchlist.</p>
-    <p style="margin-top:24px"><a href="/" class="btn btn-primary">Find a film</a></p>
+    <p class="mt-24"><a href="/" class="btn btn-primary">Find a film</a></p>
   </div>
   {% endif %}
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-function removeSaved(btn, imdbId){
-  btn.disabled = true;
-  fetch('/watchlist/toggle', {
-    method: 'POST',
-    headers: csrfHeaders({'Content-Type': 'application/json'}),
-    body: JSON.stringify({imdb_id: imdbId})
-  }).then(function(r){
-    if(!r.ok) throw new Error(r.status);
-    // Drop the card rather than reloading, so the page does not jump.
-    var card = btn.closest('.card');
-    if(card) card.remove();
-  }).catch(function(){
-    btn.disabled = false;
-    btn.textContent = 'Failed';
-  });
-}
-</script>
+<script src="{{ static_url('watchlist.js') }}" defer></script>
 {% endblock %}

@@ -630,3 +630,8 @@ button,select{cursor:pointer}
   *,*::before,*::after{transition:none !important;animation-duration:.01ms !important;animation-iteration-count:1 !important}
   .spinner{animation:spin .9s linear infinite !important}
 }
+
+/* Spacing one-offs. A style attribute is refused by the Content-Security-Policy. */
+.mt-0{margin-top:0}.mt-10{margin-top:10px}.mt-14{margin-top:14px}.mt-16{margin-top:16px}
+.mt-24{margin-top:24px}.mt-28{margin-top:28px}.mb-12{margin-bottom:12px}.mb-20{margin-bottom:20px}
+.pt-20{padding-top:20px}.pt-64{padding-top:64px}
