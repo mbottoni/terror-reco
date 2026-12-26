@@ -39,6 +39,8 @@ The results page.
 | `min_rating` | float | none | Minimum IMDb rating (0 to 10) |
 | `limit` | int | `6` | Number of films (1 to 20) |
 | `english` | int | none | `1` for English-language films only |
+| `stream` | int | none | `1` for only films that stream in the visitor's region. A film with no data for the region does not pass |
+| `region` | string | remembered, else guessed | Two letters (US, GB, CA, AU, BR, DE, FR, ES). Remembered for the session once given |
 | `tilt` | string | none | `mainstream` or `obscure`: raises or removes the weight of popularity. Forces the unified strategy, the only one with a popularity signal |
 | `seed` | int | none | Makes the result reproducible and turns the randomness off. Used by the eval |
 | `ids` | string | none | Comma-separated IMDb ids. Shows exactly these films, with no ranking. This is what a shared link carries |

@@ -86,7 +86,7 @@ providers, data by JustWatch; eight regions). It is a **snapshot**: `.github/wor
 re-fetches it weekly and commits it (`make providers` does the same by hand, and then the file must be
 committed). The same job runs `scripts/refresh_ratings.py`: IMDb rating and votes of films from the last
 three years, rating fields only -- never the plot, which is embedded text. The modal shows the snapshot
-date and the JustWatch credit, which TMDB's terms require. It is served by `/api/providers/{id}`
+date and the JustWatch credit, which TMDB's terms require. **The visitor's region** is `visitor_region()` in `main.py`: a `?region=` they chose (remembered in the session), else a guess from `Accept-Language`; the dialog and the film page both let them change it. **"Only films I can stream"** (`stream=1`) is a filter like the others, applied before ranking through `_passes_filters(stream_region=)` and `providers.streams_in()`; a film with no data for the region does not pass, since the snapshot cannot tell "unavailable" from "unknown". Wherever availability is shown, the snapshot date and the JustWatch credit go with it. It is served by `/api/providers/{id}`
 from `services/providers.py` -- a dictionary lookup, no network call -- and is deliberately kept
 out of the corpus so neither the page payload nor the embedded text grows.
 

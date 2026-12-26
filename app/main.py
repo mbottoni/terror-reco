@@ -40,8 +40,8 @@ from .schemas import (
 )
 from .security import poster_variant, require_csrf, safe_url, session_csrf_token
 from .services.corpus import CorpusNotBuiltError
-from .services.providers import DEFAULT_REGION
 from .services.personalization import UserTaste, explain_by_liked_films, load_user_taste
+from .services.providers import DEFAULT_REGION
 from .services.recommender import (
     MAX_SHARED_FILMS,
     explain_match,
@@ -355,6 +355,7 @@ async def index(
             # Someone who has already given is thanked, not asked again.
             "supporter": supporter_since(db, user) is not None,
             "catalogue": _catalogue(),
+            "watch_region": visitor_region(request),
         },
     )
 

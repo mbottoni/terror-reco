@@ -328,6 +328,11 @@ button,select{cursor:pointer}
 .share-btn:hover{border-color:rgba(255,255,255,.3);color:var(--text);background:var(--surface-2)}
 .share-btn svg{width:15px;height:15px}
 .film-tags{margin:0 0 20px}
+.card-stream{font-size:.75rem;color:var(--text-2);margin-top:2px}
+.stream-note{text-align:center;margin-top:24px}
+.filter-note{color:var(--text-3)}
+.region-select{font-size:inherit;font-weight:inherit;letter-spacing:inherit;color:var(--text-2);padding:0 2px;text-decoration:underline;-webkit-appearance:auto;appearance:auto}
+.provider-chip.region-current{border-color:var(--red-line);background:var(--red-tint);color:var(--text)}
 .modal-title a:hover{text-decoration:underline}
 .show-more{text-align:center;margin:28px 0 0}
 #more{scroll-margin-top:24px}
