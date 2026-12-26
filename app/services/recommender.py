@@ -6,6 +6,8 @@ from typing import Any
 
 import numpy as np
 
+from .providers import streams_in
+
 # Every strategy here searches the local corpus. The two live-OMDb strategies
 # are gone: TF-IDF fitted a vectorizer on 30-120 documents per request, where
 # IDF is meaningless, and the keyword one existed only as a no-corpus fallback,
@@ -167,6 +169,7 @@ def _passes_filters(
     max_year: int | None,
     min_rating: float | None,
     english_only: bool,
+    stream_region: str | None = None,
 ) -> bool:
     year = _movie_year(movie)
     if min_year is not None and (year is None or year < min_year):
@@ -180,6 +183,8 @@ def _passes_filters(
     # The language the film is in, not `language`: that lists every language spoken.
     if english_only and movie.get("original_language") != "en":
         return False
+    if stream_region and not streams_in(str(movie.get("imdb_id") or ""), stream_region):
+        return False
     return True
 
 
@@ -189,6 +194,7 @@ def films_without_each_filter(
     max_year: int | None,
     min_rating: float | None,
     english_only: bool,
+    stream_region: str | None = None,
 ) -> dict[str, int]:
     """For each active filter, how many films pass once that one is dropped.
 
@@ -205,6 +211,7 @@ def films_without_each_filter(
         "max_year": max_year,
         "min_rating": min_rating,
         "english_only": english_only or None,
+        "stream_region": stream_region,
     }
     active = {name: value for name, value in active.items() if value is not None}
 
@@ -221,6 +228,7 @@ def films_without_each_filter(
                 max_year=keep("max_year"),
                 min_rating=keep("min_rating"),
                 english_only=bool(keep("english_only")),
+                stream_region=keep("stream_region"),
             )
         )
 
@@ -237,6 +245,7 @@ def recommend_movies_advanced(
     max_year: int | None = None,
     min_rating: float | None = None,
     english_only: bool = False,
+    stream_region: str | None = None,
     seed: int | None = None,
     temperature: float = 1.0,
     keep_internal: bool = False,
@@ -298,6 +307,7 @@ def recommend_movies_advanced(
             max_year=max_year,
             min_rating=min_rating,
             english_only=english_only,
+            stream_region=stream_region,
         )
     ]
     if not keep:
