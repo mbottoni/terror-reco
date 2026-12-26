@@ -773,8 +773,8 @@ async def api_recommendations(
 async def api_similar(imdb_id: str, limit: int = Query(default=6, ge=1, le=20)) -> dict[str, Any]:
     """Films most like a given one ("more like this").
 
-    Pure item-to-item cosine over cached embeddings -- no query encoding, so
-    this is a single dot product rather than a model forward pass.
+    Answered as a "like <title>" search: the film's franchise is left out and
+    no series appears twice. No query is encoded; it is numpy over cached vectors.
     """
     movies = await run_in_threadpool(similar_movies, imdb_id=imdb_id, limit=limit)
     if not movies:

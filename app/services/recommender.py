@@ -28,17 +28,23 @@ def _score_popularity(detail: dict[str, Any]) -> float:
 
 
 def similar_movies(*, imdb_id: str, limit: int = 6) -> list[dict[str, Any]]:
-    """Films most like *imdb_id*, by cosine on the cached corpus embeddings.
+    """Films most like *imdb_id*: what a "like <title>" search would show.
 
-    Item-to-item similarity needs no query encoding at all -- the seed film's
-    vector is already in the cached matrix -- so this is a single dot product
-    against 500 rows.
+    A plain cosine over the stored vectors fills the row with the film's own
+    sequels, which sit closest to it (Halloween gave six Halloween films). The
+    search path already handles that -- the franchise left out, one film per
+    collection, shared tags in the score -- so this asks it.
+
+    The few films the title detector cannot name back (a ten-word title) get
+    the cosine ranking with the same franchise rules.
 
     Synchronous on purpose: there is no I/O here, only numpy.  Callers on the
     request path must hand it to a threadpool rather than run it on the event
     loop -- see :func:`recommend_movies_advanced`.
     """
     from .corpus import get_corpus_and_embeddings
+    from .title_reference import find_title_references, reference_to
+    from .unified_recommender import first_of_each_collection, recommend_unified_semantic
 
     corpus, embeddings = get_corpus_and_embeddings()
     if not corpus or not embeddings.size:
@@ -48,13 +54,19 @@ def similar_movies(*, imdb_id: str, limit: int = 6) -> list[dict[str, Any]]:
     if seed_idx is None:
         return []
 
+    seed = corpus[seed_idx]
+    query = f"like {seed.get('title')} {str(seed.get('year') or '')[:4]}".strip()
+    named = find_title_references(query, corpus)
+    if named is not None and named.imdb_ids == (imdb_id,) and not named.residual:
+        pool = recommend_movies_advanced(mood=query, limit=60, temperature=0, keep_internal=True)
+        return recommend_unified_semantic(mood=query, items=pool, limit=limit, temperature=0)
+
+    exclude = reference_to(seed_idx, corpus).exclude_ids
     sims = (embeddings[seed_idx : seed_idx + 1] @ embeddings.T).ravel()
-    sims[seed_idx] = -np.inf  # never recommend the film itself
-    top = np.argsort(-sims)[:limit]
+    ranked = [corpus[int(i)] for i in np.argsort(-sims) if corpus[int(i)]["imdb_id"] not in exclude]
     return [
-        {k: v for k, v in corpus[int(i)].items() if not k.startswith("_")}
-        for i in top
-        if np.isfinite(sims[i])
+        {k: v for k, v in ranked[i].items() if not k.startswith("_")}
+        for i in first_of_each_collection(ranked)[:limit]
     ]
 
 

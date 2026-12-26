@@ -196,3 +196,23 @@ def test_every_title_benchmark_query_is_detected() -> None:
     assert titles, "the title-reference cases are missing from eval/moods.json"
     missed = [q for q in titles if find_title_references(q, corpus) is None]
     assert not missed
+
+
+def test_a_cue_is_not_read_as_part_of_a_misspelt_title() -> None:
+    """ "like frankenstein" is one edit from "i frankenstein": the spelling
+    guess on the whole query once named the wrong film."""
+    corpus = [
+        _film("tt1", "Frankenstein", 1931),
+        _film("tt2", "I, Frankenstein", 2014),
+        _film("tt3", "Final Destination", 2000),
+        _film("tt4", "The Final Destination", 2009),
+    ]
+
+    def ids(query: str) -> tuple[str, ...] | None:
+        ref = find_title_references(query, corpus)
+        return ref.imdb_ids if ref else None
+
+    assert ids("like Frankenstein") == ("tt1",)
+    assert ids("like Final Destination 2000") == ("tt3",)
+    assert ids("like the final destination") == ("tt4",)
+    assert ids("like frankenstien") == ("tt1",)  # a misspelling after the cue still resolves

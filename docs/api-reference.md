@@ -98,7 +98,8 @@ strategy; this endpoint does not offer it.)
 
 ### `GET /api/similar/{imdb_id}`
 
-Films most like the given one, by embedding similarity. `limit` (1 to 20,
+Films most like the given one: the answer a `like <title>` search gives, so
+the film's own franchise is left out and no series appears twice. `limit` (1 to 20,
 default 6). `404` for a film that is not in the corpus.
 
 ### `GET /api/providers/{imdb_id}`

@@ -70,3 +70,50 @@ class TestSimilarMovies:
         monkeypatch.setattr(corpus_mod, "get_corpus_and_embeddings", lambda: (fake, embs))
         result = similar_movies(imdb_id="tt1", limit=1)
         assert all(not k.startswith("_") for m in result for k in m)
+
+
+class TestSimilarLeavesOutTheFranchise:
+    """ "More like this" used to be a plain cosine, and sequels sit closest:
+    Halloween gave six Halloween films (#140)."""
+
+    CORPUS: list[dict[str, Any]] = [
+        {"imdb_id": "tt1", "title": "Night Shift", "year": "1980", "collection_id": 7},
+        {"imdb_id": "tt2", "title": "Night Shift II", "year": "1982", "collection_id": 7},
+        {"imdb_id": "tt3", "title": "Night Shift: Dawn", "year": "2019"},  # reboot, no collection
+        {"imdb_id": "tt4", "title": "Cabin One", "year": "1981", "collection_id": 9},
+        {"imdb_id": "tt5", "title": "Cabin Two", "year": "1983", "collection_id": 9},
+        {"imdb_id": "tt6", "title": "Other", "year": "1990"},
+    ]
+    EMBS = np.array(
+        [[1.0, 0.0], [0.99, 0.14], [0.98, 0.2], [0.9, 0.44], [0.89, 0.46], [0.5, 0.87]],
+        dtype=np.float32,
+    )
+
+    @pytest.fixture(autouse=True)
+    def _corpus(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import app.services.unified_recommender as unified
+
+        def no_model(*args: Any, **kwargs: Any) -> Any:
+            raise AssertionError("a named film needs no encode")
+
+        monkeypatch.setattr(
+            corpus_mod, "get_corpus_and_embeddings", lambda: (self.CORPUS, self.EMBS)
+        )
+        monkeypatch.setattr(unified, "_embed_sbert", no_model)
+
+    def test_no_sequel_or_reboot_of_the_film(self) -> None:
+        ids = {m["imdb_id"] for m in similar_movies(imdb_id="tt1", limit=6)}
+        assert ids and not ids & {"tt1", "tt2", "tt3"}
+
+    def test_one_film_of_any_other_franchise(self) -> None:
+        ids = [m["imdb_id"] for m in similar_movies(imdb_id="tt1", limit=6)]
+        assert len({"tt4", "tt5"} & set(ids)) == 1 and "tt6" in ids
+
+    def test_a_title_the_detector_cannot_name_gets_the_same_rules(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import app.services.title_reference as title_reference
+
+        monkeypatch.setattr(title_reference, "find_title_references", lambda *a, **k: None)
+        ids = [m["imdb_id"] for m in similar_movies(imdb_id="tt1", limit=6)]
+        assert ids[0] == "tt4" and ids == ["tt4", "tt6"]
