@@ -631,6 +631,13 @@ button,select{cursor:pointer}
   .spinner{animation:spin .9s linear infinite !important}
 }
 
+/* Film titles suggested under a search box (suggest.js). */
+.suggest-anchor{position:relative}
+.suggest-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;list-style:none;margin:0;padding:6px;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--r);box-shadow:var(--shadow);text-align:left}
+.suggest-item{display:flex;justify-content:space-between;gap:16px;padding:9px 12px;border-radius:var(--r-sm);font-size:.9375rem;color:var(--text);cursor:pointer}
+.suggest-item:hover,.suggest-item[aria-selected="true"]{background:var(--red-tint)}
+.suggest-year{color:var(--text-3);flex-shrink:0}
+
 /* Spacing one-offs. A style attribute is refused by the Content-Security-Policy. */
 .mt-0{margin-top:0}.mt-10{margin-top:10px}.mt-14{margin-top:14px}.mt-16{margin-top:16px}
 .mt-24{margin-top:24px}.mt-28{margin-top:28px}.mb-12{margin-bottom:12px}.mb-20{margin-bottom:20px}

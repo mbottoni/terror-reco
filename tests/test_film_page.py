@@ -23,10 +23,10 @@ def test_the_page_shows_the_film_from_the_corpus(client: Any, film: dict[str, An
     assert page.status_code == 200
     text = page.text
     assert "<h1" in text and "Hereditary" in text and film["director"] in text
-    # Its tags, each a search; "films like this" as the search the detector reads.
+    # Its tags, each a search; "films like this" searches by the film's id.
     first_tag = film["tags"].split(",")[0].strip()
     assert f'title="Search for {first_tag}"' in text
-    assert "/recommend?mood=like+Hereditary+2018" in text
+    assert f'/recommend?like={film["imdb_id"]}&amp;via=film' in text
     # A link preview shows the poster, not the site's card.
     assert re.search(r'property="og:image" content="https://image\.tmdb\.org/', text)
     assert "og.png" not in text

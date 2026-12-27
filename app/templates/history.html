@@ -13,7 +13,7 @@
     {% for item in items %}
     <li>
       <a class="history-item" href="/recommend?mood={{ item.mood | urlencode }}" title="Run this search again">
-        <span class="history-mood">{{ item.mood }}</span>
+        <span class="history-mood">{{ item.mood | readable_query }}</span>
         <span class="history-date">{{ item.created_at.strftime('%b %d, %Y at %H:%M') if item.created_at else '' }}</span>
       </a>
     </li>

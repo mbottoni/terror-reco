@@ -121,13 +121,17 @@ class Tab:
         return False
 
     async def key(self, key):
+        code = {"Escape": 27, "Enter": 13, "ArrowDown": 40, "ArrowUp": 38}.get(key, 0)
         for kind in ("keyDown", "keyUp"):
+            # Enter submits a form only when the key press carries its character.
+            extra = {"text": "\r"} if key == "Enter" and kind == "keyDown" else {}
             await self.cmd(
                 "Input.dispatchKeyEvent",
                 type=kind,
                 key=key,
                 code=key,
-                windowsVirtualKeyCode=27 if key == "Escape" else 0,
+                windowsVirtualKeyCode=code,
+                **extra,
             )
         await asyncio.sleep(0.15)
 
@@ -215,6 +219,83 @@ async def run(t):
     check(
         "home: filters close",
         await t.js("document.getElementById('filters-panel').classList.contains('collapsed')"),
+    )
+
+    # --- title suggestions
+    await t.type("#mood", "hallow")
+    check(
+        "suggestions appear under the search box",
+        await t.wait(
+            "document.querySelectorAll('.suggest-item').length > 0 && document.getElementById('mood').getAttribute('aria-expanded') === 'true'"
+        ),
+    )
+    check(
+        "suggestions: the best-known match is first",
+        await t.js(
+            "document.querySelector('.suggest-item').textContent.indexOf('Halloween') === 0"
+        ),
+    )
+    await t.key("Escape")
+    check(
+        "suggestions close with Escape",
+        await t.js("document.querySelector('.suggest-list').hidden === true"),
+    )
+    await t.js(
+        "(function(){var i=document.getElementById('mood'); i.value=''; i.dispatchEvent(new Event('input'));})()"
+    )
+    await t.type("#mood", "smile")
+    await t.wait("document.querySelectorAll('.suggest-item').length > 0")
+    await t.key("ArrowDown")
+    check(
+        "suggestions: arrow key marks an option",
+        await t.js(
+            "document.querySelector('.suggest-item').getAttribute('aria-selected') === 'true' && !!document.getElementById('mood').getAttribute('aria-activedescendant')"
+        ),
+    )
+    await t.key("Enter")
+    await t.ready()
+    check(
+        "choosing a suggestion searches by the film's id",
+        await t.js(
+            "/[?&]like=tt\\d+/.test(location.search) && /via=suggest/.test(location.search) && document.querySelectorAll('.card').length === 6"
+        ),
+    )
+    check(
+        "the film shows as a chip and the box is empty",
+        await t.js(
+            "document.querySelector('.filter-chip').textContent.indexOf('Like Smile') === 0 && document.getElementById('refine-mood').value === ''"
+        ),
+    )
+    await t.type("#refine-mood", "the conj")
+    check(
+        "results page: suggestions under the refine box",
+        await t.wait("document.querySelectorAll('.suggest-item').length > 0"),
+    )
+    await t.click(".suggest-item")
+    await t.ready()
+    check(
+        "results page: clicking a suggestion replaces the film",
+        await t.js(
+            "/like=tt\\d+/.test(location.search) && document.querySelector('.filter-chip').textContent.indexOf('Like The Conj') === 0"
+        ),
+    )
+    await t.type("#refine-mood", "but funnier")
+    await t.key("Enter")
+    await t.ready()
+    check(
+        "typing words and Enter keeps the film and adds the words",
+        await t.js(
+            "/like=tt\\d+/.test(location.search) && /mood=but\\+funnier/.test(location.search) && document.querySelectorAll('.card').length === 6"
+        ),
+    )
+    await t.goto("/")
+    await t.js("document.querySelector('.shelf-item').click()")
+    await t.ready()
+    check(
+        "a shelf poster searches by id",
+        await t.js(
+            "/like=tt\\d+&via=shelf/.test(location.search) && document.querySelectorAll('.card').length === 6"
+        ),
     )
 
     # --- results, signed out
