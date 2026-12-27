@@ -270,6 +270,11 @@
    "title": "Lux Æterna",
    "why": "shorter than 60 minutes",
    "on": "2026-12-26"
+  },
+  "53459": {
+   "title": "F",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-27"
   }
  },
  "runs": [
@@ -405,6 +410,13 @@
    "declined": 7,
    "omdb_requests": 47,
    "corpus_size": 1330
+  },
+  {
+   "on": "2026-12-27",
+   "added": 40,
+   "declined": 1,
+   "omdb_requests": 41,
+   "corpus_size": 1370
   }
  ],
  "tag_passes": [
