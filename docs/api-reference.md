@@ -33,7 +33,9 @@ The results page.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `mood` | string, required | -- | Free-text description of what to watch. May name a film ("like Hereditary but less bleak"), and may state qualities, exclusions, a decade or people ("80s slasher, no gore") |
+| `mood` | string, required unless `like` is given | -- | Free-text description of what to watch. May name a film ("like Hereditary but less bleak"), and may state qualities, exclusions, a decade or people ("80s slasher, no gore") |
+| `like` | IMDb id | -- | Find films like this one, with no guessing at a title: `like=tt0077651`. `mood` then adds to it ("but funnier"). Up to three ids, comma-separated. 404 for a film not in the catalogue |
+| `via` | string | -- | Where a `like` link was: `suggest`, `shelf` or `film`. Recorded with the impression, nothing else |
 | `strategy` | string | `unified` | `unified` or `semantic`. Anything else falls back to the default |
 | `min_year`, `max_year` | int | none | Release year bounds (1900 to 2100) |
 | `min_rating` | float | none | Minimum IMDb rating (0 to 10) |
@@ -98,7 +100,8 @@ visitor: personal taste and the demotion of films already shown.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `mood` | string, required | -- | Free-text description |
+| `mood` | string, required unless `like` is given | -- | Free-text description |
+| `like` | IMDb id | -- | As on `/recommend` |
 | `strategy` | string | `unified` | `unified` or `semantic`; anything else is the default |
 | `limit` | int, 1 to 20 | `6` | Number of films |
 | `min_year`, `max_year` | int | none | Release-year bounds |
@@ -115,6 +118,10 @@ visitor: personal taste and the demotion of films already shown.
 `422` for a parameter out of range.
 
 `503` if the corpus is missing.
+
+### `GET /api/titles`
+
+Every film's id, title and year as `{"titles": [[id, title, year], ...]}`, best known first. The search boxes suggest titles from it; a browser may keep it for an hour.
 
 ### `GET /api/similar/{imdb_id}`
 

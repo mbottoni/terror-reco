@@ -83,6 +83,8 @@ It is rule-based on purpose: nothing calls a model at search time beyond the emb
 
 A title counts only where the query's shape says it is one: the whole query (optionally with a year), after a cue such as "like" or "similar to", or at the start before "but", "meets" or "vibes". A single-word title that is also an ordinary word ("Halloween", "Smile", "It") typed alone is read as a mood. Two films with the same title resolve to the stated year, else the better known. On the 24 title queries of the graded benchmark this moved NDCG@6 from 0.20 to 0.64; see `docs/evaluation-baseline.md`.
 
+**Naming a film without guessing.** The search boxes suggest titles as you type; choosing one, or clicking a poster on the home page, searches with `like=<IMDb id>`. The id is put into the query text, where the detector reads it as that film outright, so "It", "Smile" and other titles that are ordinary words work, and a few words can still be added ("but funnier"). Text and id give identical results: the 24 title queries of the benchmark return the same page both ways (both strategies, two seeds each, 2026-12-27). When a typed query asks for a capitalised title the catalogue lacks ("like Paddington"), the page says so; written in lower case, a missing title cannot be told from a mood, and the page says nothing.
+
 ### What was removed
 
 Two earlier strategies fetched from OMDb during the request: a TF-IDF ranker (`embedding`) and a title-keyword search (`keyword`). TF-IDF fitted a vectoriser on 30 to 120 documents per request, where IDF is meaningless, and both scored below the corpus pipeline. An old link with `strategy=keyword` now falls back to the default.

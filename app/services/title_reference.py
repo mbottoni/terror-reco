@@ -118,6 +118,21 @@ _FILLER = frozenset("""
     """.split())
 
 _MAX_TITLE_TOKENS = 9
+_NOT_A_TITLE_FIELDS = ("director", "actors", "writer", "country", "language", "genre")
+
+# A film named by its IMDb id: what `like=tt0077651` becomes, and what the
+# title suggestions and the home page's shelf send. No detection is involved,
+# so a title that is an ordinary word ("It", "Smile") is no problem here.
+_ID_TOKEN = re.compile(r"tt\d{5,10}")
+
+# A capitalised name after one of these, in a query that names no film we
+# have, is probably a film we do not have: "like Longlegs".
+_CAPITALISED = r"[A-Z0-9][\w'’!:-]*"
+_NAMED_AFTER_CUE = re.compile(
+    r"\b(?:[Ll]ike|[Ss]imilar to|[Ii]n the vein of|[Ff]ans? of|[Rr]eminds me of|[Ii]nspired by)"
+    rf"\s+((?:[Tt]he\s+|[Aa]n?\s+)?{_CAPITALISED}"
+    rf"(?:\s+(?:(?:of|the|a|an|in|and|to|on|at|from|with)\s+)*{_CAPITALISED})*)"
+)
 
 
 def normalise(text: str) -> str:
@@ -204,6 +219,41 @@ def _films_described_as(phrase: str, corpus: list[dict[str, Any]]) -> int:
     )
 
 
+def rows_named_by_id(tokens: list[str], corpus: list[dict[str, Any]]) -> dict[str, int]:
+    """IMDb id -> row, for the tokens that are ids of films in *corpus*."""
+    wanted = {tok for tok in tokens if _ID_TOKEN.fullmatch(tok)}
+    if not wanted:
+        return {}
+    return {
+        str(movie["imdb_id"]): row
+        for row, movie in enumerate(corpus)
+        if movie.get("imdb_id") in wanted
+    }
+
+
+def unrecognised_title(query: str, corpus: list[dict[str, Any]]) -> str | None:
+    """The name a query asks for films like, when no film here has it.
+
+    Only a capitalised name after a cue counts ("like Longlegs"): in lower
+    case a title cannot be told from a mood ("like a fever dream"). A name
+    that is a keyword, a tag, a person, a country or a language in the corpus
+    is not a missing film.
+    """
+    if not corpus or find_title_references(query, corpus) is not None:
+        return None
+    match = _NAMED_AFTER_CUE.search(query)
+    if match is None:
+        return None
+    name = match.group(1).strip(" .,!?:")
+    plain = normalise(name)
+    if not plain or _films_described_as(plain, corpus):
+        return None
+    for movie in corpus:
+        if any(plain in normalise(str(movie.get(field) or "")) for field in _NOT_A_TITLE_FIELDS):
+            return None
+    return name
+
+
 def _year_after(tokens: list[str], position: int) -> int | None:
     if position < len(tokens) and re.fullmatch(r"(19|20)\d\d", tokens[position]):
         return int(tokens[position])
@@ -217,6 +267,11 @@ def find_title_references(query: str, corpus: list[dict[str, Any]]) -> TitleRefe
     tokens = normalise(query).split()
     if not tokens or len(tokens) > 40:
         return None
+    by_id = rows_named_by_id(tokens, corpus)
+    if by_id:
+        rows = list(dict.fromkeys(by_id[tok] for tok in tokens if tok in by_id))
+        rest = " ".join(tok for tok in tokens if tok not in by_id and tok not in _FILLER)
+        return _reference(rows, corpus, rest, query)
     index = _title_index(corpus)
 
     found: list[int] = []

@@ -36,4 +36,4 @@ def test_signed_in_pages_show_the_account_menu(client: TestClient) -> None:
 def test_home_page_offers_a_shelf_of_films_to_start_from(client: TestClient) -> None:
     page = client.get("/").text
     assert page.count('class="shelf-item"') == 8
-    assert "/recommend?mood=like%20" in page
+    assert "/recommend?like=tt" in page

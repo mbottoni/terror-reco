@@ -1,4 +1,5 @@
 import logging
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -287,14 +288,13 @@ SHOWCASE_SIZE = 8
 
 def _catalogue() -> dict[str, Any]:
     """What the home page says about the corpus, and a shelf of well-known
-    films to start from. Each shelf film links to a "like <title>" search, so
-    only films that search would recognise are offered. Decoration: any
+    films to start from. Each shelf film links to a search by its id
+    (`like=`), so nothing has to recognise its title. Decoration: any
     failure yields an empty shelf, never a broken home page."""
     import random
 
     try:
         from .services.corpus import get_corpus_and_embeddings
-        from .services.title_reference import find_title_references
 
         corpus, _ = get_corpus_and_embeddings()
         if _CATALOGUE_CACHE.get("corpus") is not corpus:
@@ -306,18 +306,11 @@ def _catalogue() -> dict[str, Any]:
                 raw = str(movie.get("imdbVotes") or "0").replace(",", "")
                 return int(raw) if raw.isdigit() else 0
 
-            pool = []
-            for movie in sorted(corpus, key=votes, reverse=True)[:120]:
-                query = f"like {movie['title']}"
-                reference = find_title_references(query, corpus)
-                if (
-                    reference is not None
-                    and reference.imdb_ids == (movie.get("imdb_id"),)
-                    and safe_url(movie.get("poster_url") or "")
-                ):
-                    pool.append(
-                        {"title": movie["title"], "poster_url": movie["poster_url"], "query": query}
-                    )
+            pool = [
+                {k: movie[k] for k in ("title", "poster_url", "imdb_id")}
+                for movie in sorted(corpus, key=votes, reverse=True)[:120]
+                if movie.get("imdb_id") and safe_url(movie.get("poster_url") or "")
+            ]
             _CATALOGUE_CACHE.update(
                 corpus=corpus,
                 count=len(corpus),
@@ -592,7 +585,7 @@ async def film_page(
             "regions": list(REGIONS),
             "similar": await run_in_threadpool(similar_movies, imdb_id=imdb_id, limit=6),
             # The search the title detector reads as "films like this one".
-            "like_url": "/recommend?" + urlencode({"mood": f"like {film['title']} {year}".strip()}),
+            "like_url": "/recommend?" + urlencode({"like": imdb_id, "via": "film"}),
             "rating": rating,
             "saved": saved,
             "seen": user is not None and imdb_id in marked_seen(db, user),
@@ -641,6 +634,71 @@ def privacy_page(request: Request, user: User | None = Depends(get_current_user)
     return templates.TemplateResponse(
         request, "privacy.html", {"user": user, "updated": PRIVACY_UPDATED}
     )
+
+
+_FILM_ID = re.compile(r"tt\d{5,10}")
+# `like=`: up to three films named by id.
+_LIKE = re.compile(r"tt\d{5,10}(,tt\d{5,10}){0,2}")
+# Where a search by film came from, when the link says so (`via=`).
+_SOURCES = frozenset({"suggest", "shelf", "film"})
+
+
+def query_with_films(mood: str, like: str | None) -> str:
+    """The text that gets ranked: the ids from `like=`, then the words.
+
+    A film's id in the query is read by the title detector as that film, with
+    no guessing, so the rest of the request path is the same as for a typed
+    "like Hereditary but less bleak"."""
+    mood = mood.strip()
+    if like:
+        if not _LIKE.fullmatch(like):
+            raise HTTPException(status_code=422, detail="`like` takes a film's IMDb id.")
+        named = like.split(",")
+        if len(films_by_ids(named)) != len(set(named)):
+            raise HTTPException(status_code=404, detail="We do not have that film.")
+        mood = " ".join([*named, mood])
+    if not mood:
+        raise HTTPException(status_code=422, detail="Describe a mood or pick a film.")
+    return mood
+
+
+def split_films_from(query: str) -> tuple[list[dict[str, Any]], str]:
+    """The films a query names by id, and its other words, for display."""
+    words = query.split()
+    films = films_by_ids([w for w in words if _FILM_ID.fullmatch(w)])
+    known = {f["imdb_id"] for f in films}
+    return films, " ".join(w for w in words if w not in known)
+
+
+def _titled(film: dict[str, Any]) -> str:
+    year = str(film.get("year") or "")[:4]
+    return f"{film.get('title')} ({year})" if year else str(film.get("title"))
+
+
+def readable_query(query: str) -> str:
+    """A query as a person would write it: "tt0077651 but slower" becomes
+    "like Halloween (1978) but slower". Display only; never breaks a page."""
+    try:
+        films, words = split_films_from(query)
+    except Exception:  # noqa: BLE001
+        return query
+    return " ".join([*(f"like {_titled(f)}" for f in films), words]).strip()
+
+
+templates.env.filters["readable_query"] = readable_query
+
+
+def _unrecognised_title(mood: str) -> str | None:
+    """A film the query asks about that the catalogue lacks; see
+    `title_reference.unrecognised_title`. Display only."""
+    try:
+        from .services.corpus import get_corpus_and_embeddings
+        from .services.title_reference import unrecognised_title
+
+        return unrecognised_title(mood, get_corpus_and_embeddings()[0])
+    except Exception:  # noqa: BLE001
+        logger.warning("Could not check the query for a missing title", exc_info=True)
+        return None
 
 
 def _named_films(mood: str) -> list[str]:
@@ -772,7 +830,13 @@ _DIALOG_FIELDS = (
 @app.get("/recommend", response_class=HTMLResponse)
 async def ui_recommendations(
     request: Request,
-    mood: str = Query(..., min_length=1),
+    mood: str = Query(default="", max_length=600),
+    like: Annotated[
+        str | None,
+        _BLANK_IS_UNSET,
+        Query(description="IMDb id of a film to find films like"),
+    ] = None,
+    via: str | None = Query(default=None, max_length=16, description="where the link was"),
     strategy: str | None = Query(default=None),
     min_year: Annotated[_Year | None, _BLANK_IS_UNSET, Query()] = None,
     max_year: Annotated[_Year | None, _BLANK_IS_UNSET, Query()] = None,
@@ -806,6 +870,7 @@ async def ui_recommendations(
     user: User | None = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
+    mood = query_with_films(mood, like)
     strategy_key, tilt = _strategy_and_tilt(strategy, tilt)
     watch_region = visitor_region(request, region)
     stream_region = watch_region if stream else None
@@ -932,6 +997,21 @@ async def ui_recommendations(
         years=[int(str(m["year"])[:4]) for m in movies if str(m.get("year") or "")[:4].isdigit()],
         stream_region=stream_region,
     )
+    # A film named by id shows as a chip beside the filters, and the search
+    # box holds only the words: the id is not something to read or edit.
+    liked_films, words = split_films_from(mood)
+    if liked_films:
+        rest = {**refine["params"], "mood": words}
+        refine["chips"].insert(
+            0,
+            {
+                "key": "like",
+                "label": "Like " + " and ".join(_titled(f) for f in liked_films),
+                "remove_url": "/recommend?" + urlencode(rest) if words else "/",
+            },
+        )
+    named_films = [] if shared else _named_films(mood)
+
     # Offered while the ranking still had a full row to give and the page has room.
     more_url = None
     if fresh and len(fresh) == wanted and len(movies) < MAX_SHARED_FILMS:
@@ -960,7 +1040,14 @@ async def ui_recommendations(
     result_key = (
         None
         if shared or looks_like_bot(request)
-        else record_impression(db, request, mood, strategy_key, movies)
+        else record_impression(
+            db,
+            request,
+            mood,
+            strategy_key,
+            movies,
+            source=via if via in _SOURCES else ("named" if named_films else "typed"),
+        )
     )
     return templates.TemplateResponse(
         request,
@@ -998,7 +1085,12 @@ async def ui_recommendations(
             "strategy_label": STRATEGY_LABELS[strategy_key],
             "strategy_labels": STRATEGY_LABELS,
             "is_shared": bool(shared),
-            "named_films": [] if shared else _named_films(mood),
+            "named_films": named_films,
+            "like": ",".join(f["imdb_id"] for f in liked_films),
+            "words": words,
+            # Asked for by name and not in the catalogue: say so, since the
+            # page below is only a match on the words.
+            "unknown_title": None if shared or named_films else _unrecognised_title(mood),
             "relief": relief,
             "refine": refine,
             "user": user,
@@ -1008,7 +1100,10 @@ async def ui_recommendations(
 
 @app.get("/api/recommendations")
 async def api_recommendations(
-    mood: str = Query(..., min_length=1),
+    mood: str = Query(default="", max_length=600),
+    like: str | None = Query(
+        default=None, max_length=40, description="IMDb id of a film to find films like"
+    ),
     strategy: str | None = Query(default=None),
     min_year: _Year | None = Query(default=None),
     max_year: _Year | None = Query(default=None),
@@ -1023,6 +1118,7 @@ async def api_recommendations(
     """The results page's films as JSON: the same parameters, the same default
     strategy and the same ranking call, without what belongs to a visitor
     (personal taste, films already shown this session)."""
+    mood = query_with_films(mood, like)
     strategy_key, tilt = _strategy_and_tilt(strategy, tilt)
     try:
         movies = await _rank_films(
@@ -1055,6 +1151,35 @@ async def api_recommendations(
         "count": len(movies),
         "results": movies,
     }
+
+
+_TITLES_CACHE: dict[str, Any] = {}
+
+
+@app.get("/api/titles")
+async def api_titles() -> JSONResponse:
+    """Every film's id, title and year, best known first: what the search
+    box suggests from. Built once per corpus; a browser keeps it for an hour."""
+    from .services.corpus import get_corpus_and_embeddings
+
+    corpus, _ = get_corpus_and_embeddings()
+    if _TITLES_CACHE.get("corpus") is not corpus:
+
+        def votes(movie: dict[str, Any]) -> int:
+            raw = str(movie.get("imdbVotes") or "0").replace(",", "")
+            return int(raw) if raw.isdigit() else 0
+
+        _TITLES_CACHE.update(
+            corpus=corpus,
+            titles=[
+                [m["imdb_id"], m["title"], str(m.get("year") or "")[:4]]
+                for m in sorted(corpus, key=votes, reverse=True)
+                if m.get("imdb_id") and m.get("title")
+            ],
+        )
+    return JSONResponse(
+        {"titles": _TITLES_CACHE["titles"]}, headers={"Cache-Control": "public, max-age=3600"}
+    )
 
 
 @app.get("/api/similar/{imdb_id}")
@@ -1200,7 +1325,12 @@ def visitor_id_for(request: Request) -> str:
 
 
 def record_impression(
-    db: Session, request: Request, mood: str, strategy: str, movies: list[dict[str, Any]]
+    db: Session,
+    request: Request,
+    mood: str,
+    strategy: str,
+    movies: list[dict[str, Any]],
+    source: str | None = None,
 ) -> str | None:
     """Note which films were shown, and return the set's key for the page.
 
@@ -1226,6 +1356,7 @@ def record_impression(
                     mood=mood[:512],
                     strategy=strategy[:64],
                     imdb_ids=imdb_ids,
+                    source=source,
                 )
             )
             db.commit()

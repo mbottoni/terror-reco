@@ -16,7 +16,7 @@
         <div class="search-bar">
           <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
           <label class="visually-hidden" for="mood">Describe a mood or name a film</label>
-          <input id="mood" name="mood" type="text" placeholder="a haunted house with a dark secret" required autocomplete="off" autofocus>
+          <input id="mood" name="mood" type="text" placeholder="a haunted house with a dark secret" required autocomplete="off" autofocus data-suggest>
           <button type="submit" class="btn btn-primary">Recommend</button>
         </div>
       </div>
@@ -87,7 +87,7 @@
     </div>
     <div class="shelf-row">
       {% for film in catalogue.shelf %}
-      <a class="shelf-item" href="/recommend?mood={{ film.query | urlencode }}" title="Films like {{ film.title }}">
+      <a class="shelf-item" href="/recommend?like={{ film.imdb_id | urlencode }}&amp;via=shelf" title="Films like {{ film.title }}">
         <img src="{{ film.poster_url | poster_variant('w342') }}" alt="Films like {{ film.title }}" loading="lazy" decoding="async">
       </a>
       {% endfor %}
@@ -98,5 +98,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ static_url('suggest.js') }}" defer></script>
 <script src="{{ static_url('home.js') }}" defer></script>
 {% endblock %}

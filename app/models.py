@@ -249,6 +249,10 @@ class Impression(Base):
     mood: Mapped[str] = mapped_column(String(512))
     strategy: Mapped[str | None] = mapped_column(String(64), nullable=True)
     imdb_ids: Mapped[list[str]] = mapped_column(JSON)  # in the order shown
+    # How the search was made: "typed" (a mood), "named" (a film recognised in
+    # the text, or its id with no word on where from), or the link that sent
+    # an id: "suggest", "shelf", "film". Null on rows from before this column.
+    source: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 

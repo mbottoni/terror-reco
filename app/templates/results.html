@@ -3,7 +3,7 @@
 {% block title %}Results — TerrorReco{% endblock %}
 
 {# A pasted results link should say what it is: the mood, and the films. #}
-{% block og_title %}Horror picks for “{{ mood | truncate(80, true, "…") }}”{% endblock %}
+{% block og_title %}Horror picks for “{{ mood | readable_query | truncate(80, true, "…") }}”{% endblock %}
 {% block og_description %}{% if movies %}{{ movies | map(attribute="title") | select | join(", ") | truncate(190, false, "…") }}{% else %}Describe a mood and get horror films that fit it.{% endif %}{% endblock %}
 
 {% block content %}
@@ -11,7 +11,7 @@
   <header class="results-header">
     <div class="results-heading">
       <p class="eyebrow">{% if is_shared %}A shared set · {% endif %}{% if movies %}{{ movies | length }} film{{ "" if movies | length == 1 else "s" }} · {% endif %}{{ strategy_label }}</p>
-      <h1 class="page-title results-title"><q>{{ mood }}</q></h1>
+      <h1 class="page-title results-title"><q>{{ mood | readable_query }}</q></h1>
     </div>
     <div class="results-actions">
       <a class="share-btn refine-shuffle" href="{{ refine.shuffle_url }}"
@@ -45,7 +45,11 @@
     <form action="/recommend" method="get" class="refine-form" role="search">
       <div class="search-bar refine-bar">
         <label class="visually-hidden" for="refine-mood">Describe a vibe</label>
-        <input id="refine-mood" name="mood" type="text" value="{{ mood }}" required autocomplete="off">
+        {# A film chosen by id rides along hidden and shows as a chip below;
+           the box holds only the words, which are then optional. #}
+        <input id="refine-mood" name="mood" type="text" value="{{ words }}"{% if not like %} required{% endif %} autocomplete="off"
+               data-suggest{% if like %} placeholder="add a few words: but funnier, in space"{% endif %}>
+        {% if like %}<input type="hidden" name="like" value="{{ like }}">{% endif %}
         <select name="strategy" class="refine-strategy" aria-label="Ranking">
           {% for key, label in strategy_labels.items() %}
           <option value="{{ key }}"{% if key == strategy %} selected{% endif %}>{{ label }}</option>
@@ -78,6 +82,9 @@
     {% endif %}
   </div>
 
+  {% if unknown_title %}
+  <p class="named-note">We do not have a film called <strong>{{ unknown_title }}</strong> yet. These match the words of your search instead.</p>
+  {% endif %}
   {% if movies and named_films %}
   <p class="named-note">Films like <strong>{{ named_films | join(" and ") }}</strong>. {{ "They are" if named_films | length > 1 else "It is" }} left out, along with {{ "their" if named_films | length > 1 else "its" }} sequels and remakes.</p>
   {% endif %}
@@ -239,5 +246,6 @@
 {# What the page's script needs to know, as data: nothing here is executed,
    so the Content-Security-Policy can refuse every inline script. #}
 <script type="application/json" id="page-data">{{ page_data | tojson }}</script>
+<script src="{{ static_url('suggest.js') }}" defer></script>
 <script src="{{ static_url('results.js') }}" defer></script>
 {% endblock %}

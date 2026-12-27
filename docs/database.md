@@ -91,7 +91,7 @@ null when that account is deleted.
 
 **`impressions`** — a result set that was rendered: `result_key`, `mood`,
 `strategy`, `imdb_ids`. Unique on `(visitor_id, result_key)`. No user link.
-Preview crawlers and shared-link views are not recorded.
+Preview crawlers and shared-link views are not recorded. `source` says how the search was made: `typed`, `named` (a film recognised in the text), or the link that named a film by id (`suggest`, `shelf`, `film`); null on rows from before 2026-12-27.
 
 **`interactions`** — something a visitor did with one film in a set they were
 shown: `result_key`, `imdb_id`, `kind` (`open`, `imdb_click`, `save`,
