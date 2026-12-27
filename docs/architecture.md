@@ -65,7 +65,7 @@ the threadpool, never on the event loop.
 | `google_auth.py` | Sign in with Google (OpenID Connect code flow with PKCE). Off until a client id and secret are configured |
 | `onboarding.py` | Pick films you love after signing up, which seeds personalisation |
 | `security.py` | Argon2 hashing, the session CSRF token and its check, URL scheme checks |
-| `middleware.py` | Security response headers and in-process, per-client rate limits |
+| `middleware.py` | Security response headers (including a Content-Security-Policy that allows scripts and styles from this origin only) and in-process, per-client rate limits |
 
 Sessions are signed cookies (Starlette `SessionMiddleware`). Every route that
 changes state requires the session's CSRF token, sent as a hidden form field

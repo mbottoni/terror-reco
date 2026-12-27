@@ -111,7 +111,9 @@ class TestResultsPage:
         monkeypatch.setattr(main_mod, "recommend_movies_advanced", lambda **kw: [film])
         page = client.get("/recommend", params={"mood": "x"}).text
         assert 'id="set-feedback" hidden' in page
-        assert "function sendSetFeedback" in page and "/api/set-feedback" in page
+        script = (Path(main_mod.TEMPLATES_DIR).parent / "static" / "results.js").read_text()
+        assert 'data-verdict="1"' in page and "/static/results.js" in page
+        assert "function sendSetFeedback" in script and "/api/set-feedback" in script
 
     def test_no_control_on_an_empty_result(
         self, client: Any, monkeypatch: pytest.MonkeyPatch

@@ -23,7 +23,7 @@
   {% endif %}
 
   {% if flash %}
-  <div class="flash{% if flash_type == 'error' %} flash-error{% endif %}" style="margin-bottom:20px">{{ flash }}</div>
+  <div class="flash{% if flash_type == 'error' %} flash-error{% endif %} mb-20">{{ flash }}</div>
   {% endif %}
 
   <section class="auth-card account-section">
@@ -124,7 +124,7 @@
       Permanently deletes your account, search history, ratings, watchlist and seen films. This cannot be undone.
     </p>
     <form action="/account/delete" method="post" class="auth-form"
-          onsubmit="return confirm('Delete your account and all of its data? This cannot be undone.');">
+          data-confirm="Delete your account and all of its data? This cannot be undone.">
       <input type="hidden" name="csrf" value="{{ csrf_token(request) }}">
       {% if has_password %}
       <div class="form-group">

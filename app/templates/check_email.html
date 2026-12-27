@@ -11,7 +11,7 @@
     <h1 class="auth-title">Check your inbox</h1>
 
     {% if flash %}
-    <div class="flash{% if flash_type == 'error' %} flash-error{% endif %}" style="margin-bottom:20px">{{ flash }}</div>
+    <div class="flash{% if flash_type == 'error' %} flash-error{% endif %} mb-20">{{ flash }}</div>
     {% endif %}
 
     {# Deliberately the same for a new address and one that already has an
@@ -24,9 +24,9 @@
       still needs confirming we will send the link again.
     </p>
 
-    <a href="/auth/login" class="btn btn-primary" style="margin-top:16px">Go to sign in</a>
+    <a href="/auth/login" class="btn btn-primary mt-16">Go to sign in</a>
     <div class="auth-divider">or</div>
-    <p class="auth-footer" style="margin-top:0"><a href="/">Search without an account</a></p>
+    <p class="auth-footer mt-0"><a href="/">Search without an account</a></p>
   </div>
 </div>
 {% endblock %}

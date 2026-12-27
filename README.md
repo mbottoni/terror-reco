@@ -38,7 +38,7 @@ The system uses **ML-based semantic search** (sentence-transformers) against a p
 - **Personalisation** -- pick films you love at sign-up; results lean towards your taste and say "because you liked ..."
 - **Watchlist and history** -- save films for later and publish the list at an unguessable link; past searches are kept
 - **Account controls** -- change password or email, download your data, delete your account, sign out everywhere, reset a forgotten password by email
-- **Security** -- Argon2 hashing, revocable sessions, CSRF tokens on every write, rate limits, security headers
+- **Security** -- Argon2 hashing, revocable sessions, CSRF tokens on every write, rate limits, security headers and a Content-Security-Policy that runs no inline script or style
 - **Privacy page** -- what is stored, who else receives data, and how to export or delete it
 
 **Running it**

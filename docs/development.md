@@ -176,6 +176,18 @@ pytest tests/test_auth.py -v
 pytest tests/test_auth.py::test_register_success -v
 ```
 
+### Checking the pages in a browser
+
+Tests read the HTML; they cannot tell that a button stopped working, or that the browser refused a script under the Content-Security-Policy. `scripts/browser_check.py` loads every page in headless Chrome, clicks its controls (dialog, save and rate, account menu, forms) and fails on any refused script or style and any script error. It needs Chrome and a server on a scratch database:
+
+```bash
+DEBUG=1 DATABASE_URL=sqlite:////tmp/check.db SECRET_KEY=local-only \
+    .venv/bin/python -m uvicorn app.main:app --port 8011 &
+.venv/bin/python scripts/browser_check.py
+```
+
+Templates may not contain inline code: no `<script>` with code in it, no `on*` or `style` attribute (`tests/test_csp.py`). Scripts live in `app/static/*.js`.
+
 ## Linting & Type Checking
 
 ### Ruff (linting)

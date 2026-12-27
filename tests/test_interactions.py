@@ -52,7 +52,7 @@ class TestImpressions:
             IDS,
             KEY,
         )
-        assert f'var RESULT_KEY = "{KEY}"' in page
+        assert f'"result_key": "{KEY}"' in page
 
     def test_reloading_the_same_set_is_one_impression(self, client: Any, db: Any) -> None:
         _search(client)
@@ -69,7 +69,7 @@ class TestImpressions:
         self, client: Any, db: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(main_mod, "recommend_movies_advanced", lambda **kw: [])
-        assert "var RESULT_KEY = null" in _search(client)
+        assert '"result_key": null' in _search(client)
         assert db.query(Impression).count() == 0
 
     def test_a_shared_set_is_not_measured(
@@ -79,7 +79,7 @@ class TestImpressions:
 
         monkeypatch.setattr(corpus_mod, "get_corpus_and_embeddings", lambda: (FILMS, None))
         page = client.get("/recommend", params={"mood": MOOD, "ids": ",".join(IDS)}).text
-        assert "var RESULT_KEY = null" in page
+        assert '"result_key": null' in page
         assert db.query(Impression).count() == 0
 
     def test_a_failure_to_record_never_breaks_the_search(
@@ -149,7 +149,8 @@ class TestInteractions:
 
 class TestPageHooks:
     def test_every_measured_action_calls_the_logger(self, client: Any) -> None:
-        page = _search(client)
+        assert "/static/results.js" in _search(client)
+        page = (Path(main_mod.TEMPLATES_DIR).parent / "static" / "results.js").read_text()
         assert "function logInteraction" in page
         for kind in ("open", "imdb_click", "save", "similar_click"):
             assert f"'{kind}')" in page, f"no hook logs {kind!r}"

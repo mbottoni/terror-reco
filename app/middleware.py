@@ -18,11 +18,20 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-# A full Content-Security-Policy is not possible yet: every page carries inline
-# <style>, inline <script> and onclick attributes, so script-src/style-src
-# would need 'unsafe-inline' and protect nothing. These three directives cost
-# nothing and do not touch inline code.
-_CSP = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+# Scripts and styles load only from this origin, and nothing inline runs: no
+# <script> with code in it, no on* attribute, no style attribute. Film text
+# comes from TMDB and OMDb, so this is the second line behind escaping.
+# tests/test_csp.py keeps the templates free of inline code. Posters come
+# from TMDB, and a saved film keeps whatever poster address it was saved
+# with, so images are allowed from any https origin.
+_FRAMING = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "img-src 'self' data: https:; font-src 'self'; connect-src 'self'; " + _FRAMING
+)
+# FastAPI's own API pages load their script and styles from a CDN and start
+# with an inline script; they render nothing of ours.
+_DOCS_PATHS = ("/docs", "/redoc")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -36,7 +45,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         headers.setdefault("X-Content-Type-Options", "nosniff")
         headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         headers.setdefault("X-Frame-Options", "DENY")
-        headers.setdefault("Content-Security-Policy", _CSP)
+        docs = request.url.path.startswith(_DOCS_PATHS)
+        headers.setdefault("Content-Security-Policy", _FRAMING if docs else _CSP)
         if self._hsts:
             # Only when served over HTTPS (DEBUG off); on plain-HTTP localhost
             # it would be ignored at best.

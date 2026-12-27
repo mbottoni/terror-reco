@@ -20,7 +20,8 @@ from fastapi.testclient import TestClient
 import app.main as main_mod
 from app.security import safe_url
 
-RESULTS_TEMPLATE = Path(main_mod.TEMPLATES_DIR) / "results.html"
+# The results page's script, which builds the dialog's markup.
+RESULTS_SCRIPT = Path(main_mod.TEMPLATES_DIR).parent / "static" / "results.js"
 
 HOSTILE_TITLE = "<script>alert('xss')</script> & \"quotes\""
 
@@ -33,13 +34,13 @@ class TestNoRawInterpolation:
         stronger guarantee than escaping. Every other field must go through
         ``esc()``, ``safeUrl()`` or the DOM API.
         """
-        source = RESULTS_TEMPLATE.read_text()
+        source = RESULTS_SCRIPT.read_text()
         raw = re.findall(r"\+\s*(?:m|f)\.(\w+)\s*\+", source)
         offenders = sorted({field for field in raw if field != "imdb_id"})
         assert not offenders, f"film fields concatenated into markup unescaped: {offenders}"
 
     def test_the_escaping_helpers_exist(self) -> None:
-        source = RESULTS_TEMPLATE.read_text()
+        source = RESULTS_SCRIPT.read_text()
         for helper in ("function esc(", "function safeUrl(", "function isImdbId("):
             assert helper in source
 
@@ -67,8 +68,8 @@ class TestResultsPageRendering:
     ) -> None:
         resp = client.get("/recommend", params={"mood": "anything", "strategy": "semantic"})
         assert resp.status_code == 200
-        # Jinja escapes it in the card markup and JSON-escapes it in the MOVIES
-        # array; either way the raw tag must not survive into the document.
+        # Jinja escapes it in the card markup and JSON-escapes it in the page
+        # data; either way the raw tag must not survive into the document.
         assert "<script>alert" not in resp.text
 
     def test_a_hostile_poster_url_never_reaches_an_attribute(
@@ -143,7 +144,7 @@ class TestResultsAccessibility:
         assert "role=" not in card[: card.index(">")]
         opener = card[card.index('<button type="button" class="card-open"') :]
         opener = opener[: opener.index("</button>")]
-        assert 'aria-haspopup="dialog"' in opener and "onclick=" in opener
+        assert 'aria-haspopup="dialog"' in opener and 'data-index="0"' in opener
         assert "<a " not in opener and opener.count("<button") == 1
 
     def test_modal_has_dialog_semantics(self, page: str) -> None:
@@ -159,7 +160,7 @@ class TestResultsAccessibility:
             "e.key !== 'Tab'",
             "modal-dialog').focus()",
         ):
-            assert needle in page
+            assert needle in RESULTS_SCRIPT.read_text()
 
 
 class TestPosterVariant:

@@ -183,13 +183,13 @@ class TestFlashMessages:
         assert "Account created" in resp.text
         # The actual flash div should NOT have the error class.
         # We check inside the flash container, not the CSS stylesheet.
-        assert 'class="flash flash-error"' not in resp.text
+        assert 'class="flash flash-error ' not in resp.text
         assert 'class="flash"' in resp.text
 
     def test_error_flash_has_error_class(self, client: TestClient):
         """Error flash uses the flash-error class."""
         resp = _login(client, email="nobody@x.com")
-        assert 'class="flash flash-error"' in resp.text
+        assert 'class="flash flash-error ' in resp.text
 
 
 class TestEmailNormalisation:

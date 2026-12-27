@@ -104,7 +104,7 @@ class TestCrawlersAreNotAudience:
         self, client: TestClient, ranker: None, db: Any, agent: str
     ) -> None:
         page = client.get("/recommend", params={"mood": "x"}, headers={"User-Agent": agent}).text
-        assert "var RESULT_KEY = null" in page
+        assert '"result_key": null' in page
         assert db.query(Impression).count() == 0
 
     def test_a_browser_does(self, client: TestClient, ranker: None, db: Any) -> None:

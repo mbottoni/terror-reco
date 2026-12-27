@@ -19,6 +19,7 @@ class TestSecurityHeaders:
         assert headers["X-Frame-Options"] == "DENY"
         assert headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
         assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+        assert "script-src 'self';" in headers["Content-Security-Policy"]
 
     def test_no_hsts_when_debug(self, client: TestClient) -> None:
         # conftest forces DEBUG=true; HSTS over plain HTTP would be wrong.
