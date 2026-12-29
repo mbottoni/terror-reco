@@ -295,6 +295,21 @@
    "title": "Terrifier",
    "why": "shorter than 60 minutes",
    "on": "2026-12-28"
+  },
+  "576004": {
+   "title": "Porno",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-29"
+  },
+  "420950": {
+   "title": "Alone",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-29"
+  },
+  "1196067": {
+   "title": "Worldbreaker",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-29"
   }
  },
  "runs": [
@@ -444,6 +459,13 @@
    "declined": 4,
    "omdb_requests": 44,
    "corpus_size": 1410
+  },
+  {
+   "on": "2026-12-29",
+   "added": 40,
+   "declined": 3,
+   "omdb_requests": 43,
+   "corpus_size": 1450
   }
  ],
  "tag_passes": [
