@@ -310,6 +310,26 @@
    "title": "Worldbreaker",
    "why": "under 5000 IMDb votes",
    "on": "2026-12-29"
+  },
+  "437739": {
+   "title": "The Mansion",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-30"
+  },
+  "550201": {
+   "title": "The Pool",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-30"
+  },
+  "1129598": {
+   "title": "Prey",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-30"
+  },
+  "622420": {
+   "title": "The Jack in the Box",
+   "why": "under 5000 IMDb votes",
+   "on": "2026-12-30"
   }
  },
  "runs": [
@@ -466,6 +486,13 @@
    "declined": 3,
    "omdb_requests": 43,
    "corpus_size": 1450
+  },
+  {
+   "on": "2026-12-30",
+   "added": 40,
+   "declined": 4,
+   "omdb_requests": 44,
+   "corpus_size": 1490
   }
  ],
  "tag_passes": [
