@@ -345,6 +345,21 @@
    "title": "The Bride",
    "why": "under 5000 IMDb votes",
    "on": "2027-01-01"
+  },
+  "35626": {
+   "title": "Return to Sleepaway Camp",
+   "why": "under 5000 IMDb votes",
+   "on": "2027-01-02"
+  },
+  "485811": {
+   "title": "Redcon-1",
+   "why": "under 5000 IMDb votes",
+   "on": "2027-01-02"
+  },
+  "523931": {
+   "title": "Megalodon",
+   "why": "under 5000 IMDb votes",
+   "on": "2027-01-02"
   }
  },
  "runs": [
@@ -522,6 +537,13 @@
    "declined": 2,
    "omdb_requests": 42,
    "corpus_size": 1570
+  },
+  {
+   "on": "2027-01-02",
+   "added": 40,
+   "declined": 3,
+   "omdb_requests": 43,
+   "corpus_size": 1610
   }
  ],
  "tag_passes": [
